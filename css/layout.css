@@ -1,0 +1,5 @@
+/**
+ * layout.css — Estructura de layout compartida entre secciones.
+ * Los breakpoints de este contenedor viven en responsive.css.
+ */
+.container { max-width: 1280px; margin: 0 auto; padding: 0 1rem; }

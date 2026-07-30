@@ -12,22 +12,35 @@
 <meta property="og:image" content="https://multipiezas.netlify.app/images/hero-bg.webp" />
 <meta property="og:type" content="website" />
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.json" />
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components/header.css">
+<link rel="stylesheet" href="css/components/hero.css">
+<link rel="stylesheet" href="css/components/catalog.css">
+<link rel="stylesheet" href="css/components/cards.css">
+<link rel="stylesheet" href="css/components/steps.css">
+<link rel="stylesheet" href="css/components/modal.css">
+<link rel="stylesheet" href="css/components/footer.css">
+<link rel="stylesheet" href="css/components/whatsapp.css">
+<link rel="stylesheet" href="css/responsive.css">
+<script type="module" src="js/main.js"></script>
 </head>
 <body>
 
 <!-- HEADER -->
 <header class="site-header">
   <div class="container">
-    <div class="brand">
+    <a href="#" class="brand" aria-label="MultiPiezas - Inicio">
       <div class="brand-icon" aria-hidden="true">
         <svg width="24" height="24" fill="white" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
       </div>
       <div>
-        <h1>MULTI<span>PIEZAS</span></h1>
+        <span class="brand-name">MULTI<span>PIEZAS</span></span>
         <p>Repuestos de autos y motos · Santa Cruz, Bolivia</p>
       </div>
-    </div>
+    </a>
     <button id="openCartBtn" class="cart-btn" aria-label="Abrir carrito">
       <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3h2l2.4 12.3a2 2 0 002 1.7h9.7a2 2 0 002-1.6L22 7H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
       <span class="cart-btn-label">Carrito</span>
@@ -45,10 +58,10 @@
         <span class="pulse-dot" aria-hidden="true"></span>
         ENVÍOS A TODO EL PAÍS
       </span>
-      <h2>Repuestos <span>originales</span> y alternativos de primera calidad para tu vehículo</h2>
-      <p>Seleccioná los productos que necesitás y envianos tu pedido por WhatsApp. Te respondemos al instante con precio, disponibilidad y envío.</p>
+      <h2>Repuestos <span>originales</span> y alternativos para tu vehículo</h2>
+      <p>Elegí los productos, consultá precio y disponibilidad al instante por WhatsApp. Envíos a todo el país.</p>
       <div class="hero-actions">
-        <a href="#catalogo" class="btn btn-primary">Ver catálogo</a>
+        <a href="#catalogo" class="btn btn-primary">Buscar repuestos</a>
         <a href="#como-funciona" class="btn btn-secondary">Cómo funciona</a>
       </div>
     </div>
@@ -62,13 +75,17 @@
       <h3>Nuestro catálogo</h3>
       <p>Seleccioná los productos que querés consultar.</p>
     </div>
-    <div class="filters" id="filterContainer">
-      <button data-filter="todos" class="pill active">Todos</button>
-      <button data-filter="auto" class="pill">🚗 Autos</button>
-      <button data-filter="moto" class="pill">🏍️ Motos</button>
+    <div class="search-bar">
+      <input id="searchInput" type="text" placeholder="Buscar repuesto..." aria-label="Buscar repuesto" />
     </div>
+    <div class="filters" id="catContainer"></div>
   </div>
+  <div class="filters subcat-filters hidden" id="subcatContainer"></div>
 
+  <div id="noResults" class="no-results hidden">
+    <p>No se encontraron repuestos con ese nombre.</p>
+    <button id="clearSearch" class="btn btn-secondary">Limpiar búsqueda</button>
+  </div>
   <div id="productGrid" class="product-grid"></div>
 </section>
 
@@ -79,18 +96,18 @@
     <div class="steps">
       <div class="step-card">
         <div class="step-number">1</div>
-        <h4>Elegí tus repuestos</h4>
-        <p>Navegá el catálogo y tocá los productos que necesitás.</p>
+        <h4>Elegí los repuestos</h4>
+        <p>Buscá por categoría y tocá los productos que necesitás.</p>
       </div>
       <div class="step-card">
         <div class="step-number">2</div>
-        <h4>Revisá tu selección</h4>
-        <p>Revisá el resumen y agregá tus datos o comentarios.</p>
+        <h4>Revisá el pedido</h4>
+        <p>Verificá las piezas seleccionadas y agregá tu nombre.</p>
       </div>
       <div class="step-card">
         <div class="step-number">3</div>
-        <h4>Envianos por WhatsApp</h4>
-        <p>Te respondemos al toque con precio final y opciones de envío.</p>
+        <h4>Cotizá por WhatsApp</h4>
+        <p>Te respondemos con precio, disponibilidad y opciones de envío.</p>
       </div>
     </div>
   </div>
@@ -124,7 +141,7 @@
     <div class="modal-header">
       <div>
         <h4 id="modalTitle">Tu pedido</h4>
-        <p>Revisá y envianos por WhatsApp</p>
+        <p>Verificá las piezas y cotizá por WhatsApp</p>
       </div>
       <button id="closeModal" class="icon-btn" aria-label="Cerrar">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg>
@@ -150,9 +167,6 @@
     </div>
   </div>
 </div>
-
-<script src="products.js"></script>
-<script src="app.js"></script>
 
 </body>
 </html>

@@ -1,0 +1,90 @@
+/**
+ * products.js — Renderizado de la grilla de productos (catálogo).
+ *
+ * DEPENDENCIA CIRCULAR INTENCIONAL con features/cart.js:
+ *   products.js  -> importa toggleProductSelection (para el click de la card)
+ *   cart.js      -> importa renderProducts (para repintar tras seleccionar)
+ * Es segura porque ninguna de las dos funciones se ejecuta en el momento
+ * de evaluar el módulo: ambas se invocan más tarde, dentro de handlers de
+ * eventos, cuando el grafo de módulos ya terminó de cargar. Ver docs/ADR/0002.
+ */
+import { state } from "../state/appState.js";
+import { dom, ICONS } from "../utils/dom.js";
+import { normalizeText } from "../utils/format.js";
+import { toggleProductSelection } from "../features/cart.js";
+
+/**
+ * Crea la tarjeta (card) de un producto para la grilla del catálogo.
+ * @param {object} p - producto
+ * @param {boolean} isSelected
+ * @returns {HTMLDivElement}
+ */
+export function createProductCard(p, isSelected) {
+    const card = document.createElement("div");
+    card.className = `card${isSelected ? " selected" : ""}`;
+    card.dataset.id = p.id;
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("aria-pressed", isSelected ? "true" : "false");
+
+    const imgHtml = p.img
+        ? `<img src="${p.img}" alt="${p.name}" width="400" height="400" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">`
+        : "";
+    const placeholderHtml = `<div class="img-placeholder" style="${p.img ? "display:none;" : ""}">${p.name.charAt(0)}</div>`;
+
+    card.innerHTML = `
+        <div class="card-media">
+            ${imgHtml}
+            ${placeholderHtml}
+            <span class="cat-badge ${p.cat}">${p.cat === "auto" ? "Auto" : "Moto"}</span>
+            <div class="check-dot">${isSelected ? ICONS.check : ""}</div>
+        </div>
+        <div class="card-body">
+            <h4>${p.name}</h4>
+            <p class="desc">${p.desc}</p>
+            <div class="card-footer">
+                <span class="price">${p.price}</span>
+                <span class="status">${isSelected ? "Seleccionado ✓" : "Tocar para agregar"}</span>
+            </div>
+        </div>`;
+
+    card.addEventListener("click", () => toggleProductSelection(p.id));
+    card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggleProductSelection(p.id);
+        }
+    });
+    return card;
+}
+
+/**
+ * Filtra los productos según categoría, subcategoría y búsqueda activas,
+ * y vuelve a pintar la grilla del catálogo.
+ */
+export function renderProducts() {
+    dom.grid.innerHTML = "";
+    const query = normalizeText(state.searchQuery);
+
+    const filtered = state.products.filter((p) => {
+        const matchCat = state.currentCat === "todos" || p.cat === state.currentCat;
+        const matchSubcat = state.currentSubcat === "todos" || p.subcat === state.currentSubcat;
+        const matchSearch =
+            !query ||
+            normalizeText(p.name).includes(query) ||
+            normalizeText(p.desc).includes(query) ||
+            normalizeText(p.subcat).includes(query);
+        return matchCat && matchSubcat && matchSearch;
+    });
+
+    if (filtered.length === 0) {
+        dom.noResults.classList.remove("hidden");
+        dom.grid.style.display = "none";
+    } else {
+        dom.noResults.classList.add("hidden");
+        dom.grid.style.display = "";
+        const fragment = document.createDocumentFragment();
+        filtered.forEach((p) => fragment.appendChild(createProductCard(p, state.selected.has(p.id))));
+        dom.grid.appendChild(fragment);
+    }
+}

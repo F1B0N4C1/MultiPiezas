@@ -1,0 +1,15 @@
+/**
+ * responsive.css — Ajustes responsive transversales (no específicos de un
+ * componente).
+ *
+ * DECISIÓN DE DISEÑO (ver docs/ADR/0003): los breakpoints específicos de
+ * cada componente (tamaño de card grid, tipografía del hero, etc.) se
+ * mantienen junto a ese componente en css/components/, no acá. Separarlos
+ * por breakpoint fragmentaría la lógica de un mismo componente en varios
+ * archivos y dificultaría el mantenimiento. Este archivo queda reservado
+ * para reglas de layout que cruzan más de un componente, como el
+ * contenedor principal.
+ */
+@media (min-width: 640px) {
+  .container { padding: 0 1.5rem; }
+}

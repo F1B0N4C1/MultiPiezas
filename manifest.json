@@ -1,0 +1,16 @@
+{
+  "name": "MultiPiezas - Repuestos para autos y motos",
+  "short_name": "MultiPiezas",
+  "description": "Repuestos originales y alternativos para autos y motos en Santa Cruz, Bolivia",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0b0d",
+  "theme_color": "#dc2626",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

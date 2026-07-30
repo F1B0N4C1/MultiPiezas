@@ -1,0 +1,36 @@
+/**
+ * main.js — Punto de entrada de la aplicación.
+ *
+ * Carga los productos desde Google Sheets, construye la UI inicial
+ * y registra todos los listeners. Cargado desde index.html como
+ * <script type="module" src="js/main.js">.
+ */
+import { loadProductsFromSheet } from "./services/googleSheets.js";
+import { buildCategoryFilters } from "./ui/filters.js";
+import { renderProducts } from "./ui/products.js";
+import { bindModalEvents } from "./ui/modal.js";
+import { bindSearchEvents } from "./ui/search.js";
+import { updateCartBadges, bindCartEvents } from "./features/cart.js";
+import { bindWhatsappFloatEvents } from "./features/whatsapp.js";
+
+/** Registra todos los listeners de la aplicación. */
+function bindAllEvents() {
+    bindSearchEvents();
+    bindModalEvents();
+    bindCartEvents();
+    bindWhatsappFloatEvents();
+}
+
+/**
+ * Punto de entrada: carga productos desde Sheets, construye filtros,
+ * pinta el catálogo y deja la UI del carrito lista.
+ */
+async function init() {
+    await loadProductsFromSheet();
+    buildCategoryFilters();
+    renderProducts();
+    updateCartBadges();
+    bindAllEvents();
+}
+
+init();

@@ -1,0 +1,17 @@
+/**
+ * variables.css — Design tokens globales del sitio.
+ */
+:root {
+  --bg: #0b0b0d;
+  --surface: #15151a;
+  --border: #26262e;
+  --text: #f5f5f5;
+  --text-muted: #a1a1aa;
+  --text-dim: #71717a;
+  --red: #dc2626;
+  --red-hover: #b91c1c;
+  --green: #25D366;
+  --green-hover: #1fb855;
+  --blue: #2563eb;
+  --amber: #f59e0b;
+}

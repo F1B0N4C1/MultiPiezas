@@ -1,0 +1,22 @@
+/**
+ * steps.css — Sección "¿Cómo funciona?".
+ *
+ * NOTA: este archivo no estaba en la lista original del plan de
+ * refactorización (que mencionaba header, hero, catalog, cards, modal,
+ * footer, whatsapp). Se agrega porque el sitio tiene esta sección propia
+ * y meterla dentro de catalog.css hubiera mezclado dos componentes sin
+ * relación. Ver docs/ADR/0005.
+ */
+.how-it-works { background: rgba(24,24,27,0.5); border-top: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); }
+.how-it-works h3 { font-size: 1.875rem; font-weight: 700; text-align: center; margin-bottom: 3rem; }
+@media (min-width: 640px) { .how-it-works h3 { font-size: 2.25rem; } }
+.steps { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+@media (min-width: 768px) { .steps { grid-template-columns: repeat(3, 1fr); } }
+.step-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+.step-number {
+  width: 48px; height: 48px; background: rgba(220,38,38,0.2); border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;
+  color: var(--red); font-size: 1.5rem; font-weight: 700;
+}
+.step-card h4 { font-size: 1.125rem; font-weight: 700; margin-bottom: 0.5rem; }
+.step-card p { color: var(--text-muted); font-size: 0.875rem; }
