@@ -1,60 +1,291 @@
 # MultiPiezas — Catálogo de repuestos
 
 Catálogo online de repuestos para autos y motos en Santa Cruz, Bolivia.
-Los clientes eligen productos y envían el pedido directamente por WhatsApp.
+Los clientes seleccionan productos, verifican el pedido y lo envían directamente por WhatsApp.
 
-## Estructura del proyecto
+**URL:** https://multipiezas.netlify.app
+
+---
+
+## 🏗️ Arquitectura
 
 ```
-├── index.html      Página principal
-├── styles.css      Estilos (CSS puro, sin frameworks)
-├── app.js          Lógica de la aplicación
-├── products.js     Datos del catálogo (editar para agregar/quitar productos)
-├── favicon.svg     Ícono del sitio
-├── images/         Imágenes de productos y hero (formato WebP)
-└── README.md       Este archivo
+Google Sheets (catálogo)
+        ↓
+   Google Sheets API
+        ↓
+Cliente (navegador) ← HTML + CSS + JS vanilla
+        ↓
+   WhatsApp Web
+        ↓
+   Número de negocio
 ```
 
-## Desarrollo local
+**Stack:**
+- **Frontend:** HTML5, CSS3 (sin frameworks), JavaScript vanilla (módulos ES6)
+- **Datos:** Google Sheets (fuente única de verdad para productos)
+- **Imágenes:** URLs externas (ImageKit o similar)
+- **Hospedaje:** Netlify (auto-deploy desde GitHub)
+- **Modelo:** 100% estático, 0 backend, 0 servidor
 
-No necesita servidor ni dependencias. Abrir `index.html` en el navegador.
+---
 
-Para servidor local (opcional):
+## 📁 Estructura del proyecto
+
+```
+MultiPiezas/
+├── index.html                      Página principal (estructura HTML)
+│
+├── css/                            Estilos (modular)
+│   ├── variables.css               Variables de color, tipografía, etc.
+│   ├── base.css                    Estilos base (reset, body, etc.)
+│   ├── layout.css                  Grid, flexbox, contenedor
+│   ├── responsive.css              Media queries
+│   └── components/
+│       ├── header.css              Encabezado y navegación
+│       ├── hero.css                Sección hero
+│       ├── catalog.css             Sección de catálogo
+│       ├── cards.css               Tarjetas de productos
+│       ├── steps.css               Sección "Cómo funciona"
+│       ├── modal.css               Modal de carrito
+│       ├── footer.css              Pie de página
+│       └── whatsapp.css            Botón flotante WhatsApp
+│
+├── js/                             Lógica de aplicación (modular)
+│   ├── main.js                     Punto de entrada (carga Sheets, inicia UI)
+│   │
+│   ├── config/
+│   │   └── config.js               Constantes: SHEET_ID, API_KEY, WHATSAPP_NUMBER
+│   │
+│   ├── services/
+│   │   └── googleSheets.js         Fetch productos desde Google Sheets API
+│   │
+│   ├── state/
+│   │   └── appState.js             Estado compartido (productos, filtros, carrito)
+│   │
+│   ├── features/
+│   │   ├── cart.js                 Lógica de selección de productos
+│   │   └── whatsapp.js             Construcción y envío de mensajes por WhatsApp
+│   │
+│   ├── ui/
+│   │   ├── products.js             Renderizado de grilla de catálogo
+│   │   ├── filters.js              Filtros por categoría y subcategoría
+│   │   ├── search.js               Búsqueda de productos
+│   │   └── modal.js                Modal de resumen del pedido
+│   │
+│   └── utils/
+│       ├── dom.js                  Selectores y referencias al DOM
+│       ├── format.js               Normalización de texto
+│       └── helpers.js              Funciones utilitarias
+│
+├── manifest.json                   Configuración PWA (instalable en móvil)
+├── favicon.svg                     Icono del sitio
+│
+├── .gitignore                      Archivos a no commitear
+├── README.md                       Este archivo
+└── .git/                           Historial de versiones (Git)
+```
+
+---
+
+## 🚀 Desarrollo local
+
+### Requisitos
+- Navegador moderno (Chrome, Firefox, Safari, Edge)
+- Editor de código (VS Code recomendado)
+- Git (para clonar el repo)
+
+### Clonar y abrir
 
 ```bash
-python3 -m http.server 8080
-# Abrir http://localhost:8080
+git clone https://github.com/MCC-Coder/MultiPiezas.git
+cd MultiPiezas
 ```
 
-## Deploy en Netlify
+Luego, elige una opción:
 
-**Opción A — Drag & drop:**
-1. Ir a [app.netlify.com/drop](https://app.netlify.com/drop)
-2. Arrastrar toda la carpeta del proyecto
-3. Listo
+**Opción A — Live Server (recomendado en VS Code)**
+1. Instala extensión "Live Server" en VS Code
+2. Haz clic derecho en `index.html` → "Open with Live Server"
+3. Se abre automáticamente en `http://localhost:5500`
 
-**Opción B — Conectado a Git:**
-1. Subir el repo a GitHub/GitLab
-2. En Netlify: "New site from Git"
-3. Build settings: vacío (sitio estático)
+**Opción B — Abrir directamente**
+1. Haz doble clic en `index.html`
+2. Se abre en tu navegador por defecto
 
-## Personalización
+**Opción C — Servidor HTTP simple** (si prefieres otro puerto)
+```bash
+# Con Python 3
+python3 -m http.server 8080
+# Luego: http://localhost:8080
 
-| Qué cambiar | Dónde |
-|---|---|
-| Productos del catálogo | `products.js` — editar el array `products` |
-| Número de WhatsApp | `app.js` — variable `WHATSAPP_NUMBER` |
-| Colores del sitio | `styles.css` — variables en `:root` |
-| Imágenes de productos | `images/` — reemplazar archivos `.webp` |
-| Textos del hero y footer | `index.html` — secciones correspondientes |
+# Con Node.js (si tienes npx)
+npx http-server -p 8080
+```
 
-## Rendimiento
+---
 
-- **~500 KB** total (HTML + CSS + JS + imágenes)
-- Imágenes en formato WebP (~96% más livianas que PNG)
-- Sin frameworks ni librerías externas
-- CSS y JS cacheables como archivos independientes
+## 🔧 Configuración
 
-## Contacto
+### Variables de entorno (producción)
 
-Para consultas sobre el negocio: WhatsApp [+591 73617867](https://wa.me/59173617867)
+En **Netlify** (Build & deploy → Environment):
+
+```
+VITE_SHEET_ID=1XnSq91BKGhaFLzOjVv_HM2m9wQtJlb48DEJDtYSSKcU
+VITE_GOOGLE_API_KEY=<tu_key_restringida>
+VITE_WHATSAPP_NUMBER=59173617867
+```
+
+### Archivo local (desarrollo)
+
+1. Copia `.env.example` a `.env.local`:
+   ```bash
+   cp .env.example .env.local
+   ```
+
+2. Completa tus valores en `.env.local` (este archivo **nunca se commitea**)
+
+---
+
+## 📋 Cómo usar el catálogo
+
+### Agregar/editar productos
+
+Los productos viven en **Google Sheets**: https://docs.google.com/spreadsheets/d/1XnSq91BKGhaFLzOjVv_HM2m9wQtJlb48DEJDtYSSKcU
+
+**Encabezados requeridos** (primera fila):
+| id | name | cat | subcat | price | img | desc |
+|----|------|-----|--------|-------|-----|------|
+| Número único | Nombre del producto | `auto` o `moto` | Categoría secundaria | Precio (ej: "$50") | URL de imagen | Breve descripción |
+
+**Ejemplo:**
+| id | name | cat | subcat | price | img | desc |
+|----|------|-----|--------|-------|-----|------|
+| 1 | Filtro de aire | auto | Filtros | $25 | https://imagekit.io/... | Filtro estándar |
+| 2 | Aceite 10W40 | moto | Aceites | $15 | https://imagekit.io/... | Sintético |
+
+**Notas:**
+- Agregar una fila nueva = aparece automáticamente en el catálogo
+- Editar una celda = cambios visibles en ~5 minutos (con refresh)
+- Borrar una fila = producto desaparece del catálogo
+- Las imágenes deben ser URLs públicas (ImageKit, imgur, etc.)
+
+### Cambiar número de WhatsApp
+
+En `js/config/config.js`:
+```js
+WHATSAPP_NUMBER: "59173617867",  // ← Cambiar este número (sin símbolos)
+```
+
+### Personalizar colores
+
+En `css/variables.css`:
+```css
+:root {
+    --color-primary: #dc2626;      /* Rojo principal */
+    --color-secondary: #1e1e1e;    /* Fondo oscuro */
+    --color-accent: #10b981;       /* Verde (opciones) */
+    /* ... más variables */
+}
+```
+
+### Personalizar textos
+
+En `index.html`:
+- **Hero:** Sección `<section class="hero">`
+- **Pasos:** Sección `<section id="como-funciona">`
+- **Footer:** Etiqueta `<footer>`
+
+---
+
+## 🚢 Deploy
+
+### Deploys automáticos (ya configurado)
+
+Cada vez que hagas `git push` a `main`:
+1. GitHub notifica a Netlify
+2. Netlify descarga el código
+3. Genera el sitio estático
+4. Lo publica en `https://multipiezas.netlify.app`
+
+**Tiempo:** ~30 segundos
+
+### Workflow de desarrollo
+
+```bash
+# 1. Crea una rama para tu feature
+git checkout -b feature/nombre-feature
+
+# 2. Haz cambios localmente y prueba
+
+# 3. Commit y push
+git add .
+git commit -m "Descripción clara del cambio"
+git push origin feature/nombre-feature
+
+# 4. Abre un Pull Request en GitHub (opcional pero recomendado)
+
+# 5. Una vez revisado, merge a main
+git checkout main
+git merge feature/nombre-feature
+git push origin main
+
+# 6. Netlify despliega automáticamente
+```
+
+---
+
+## 🎯 Flujo de usuario
+
+1. **Explorar:** Usuario abre el sitio, ve el catálogo por categoría
+2. **Seleccionar:** Toca productos para agregarlos al carrito
+3. **Revisar:** Abre modal con resumen de pedido
+4. **Consultar:** Entra nombre, comentarios opcionales, envía por WhatsApp
+5. **Recibir:** El negocio recibe el mensaje vía WhatsApp Web/App
+
+---
+
+## 📊 Rendimiento
+
+- **Tamaño total:** ~200 KB (HTML + CSS + JS)
+- **Imágenes:** URLs externas (no cuentan en el bundle)
+- **Librerías externas:** 0 (vanilla JS puro)
+- **Tiempo carga:** < 2s (en 4G)
+- **PWA:** Instalable en móvil (via `manifest.json`)
+
+---
+
+## 🔒 Seguridad
+
+- **API Key:** Restringida a Google Sheets API + referrer `multipiezas.netlify.app`
+- **HTTPS:** Forzado en Netlify
+- **CORS:** Google Sheets API permite lecturas públicas
+- **Roadmap:** Migrar API Key a Netlify Functions (proxy backend)
+
+---
+
+## 📝 Notas para desarrolladores
+
+- **Modularidad:** Cada carpeta en `js/` tiene responsabilidad única
+- **Sin build:** No necesita webpack, Vite, etc. Corre tal cual en el navegador
+- **Estado:** `appState.js` es la fuente única de verdad (productos, filtros, selección)
+- **Circular imports:** Documentados en `ADR/0002` (seguros porque se resuelven en runtime)
+
+---
+
+## 🤝 Contribuir
+
+1. Clona el repo
+2. Crea una rama (`git checkout -b feature/tu-feature`)
+3. Haz cambios y prueba localmente
+4. Commit con mensajes claros
+5. Push y abre un PR
+
+---
+
+## 📞 Contacto
+
+Para consultas sobre el negocio:
+- WhatsApp: [+591 73617867](https://wa.me/59173617867)
+- Sitio: https://multipiezas.netlify.app
