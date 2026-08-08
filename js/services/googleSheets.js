@@ -117,13 +117,13 @@ export async function loadProductsFromSheet() {
             throw new Error("Falta configurar GOOGLE_API_KEY en config.js");
         }
 
-        const sheetName = await fetchSheetTabName();
+        const sheetName = CONFIG.SHEET_TAB || "InventarioMP";
         const rows = await fetchSheetValues(sheetName);
         const parsed = parseSheetRows(rows);
 
         if (parsed.length > 0) {
             state.products = parsed;
-            console.log(`✅ ${state.products.length} productos cargados desde Google Sheets`);
+            console.log(`✅ ${state.products.length} productos cargados desde Google Sheets ("${sheetName}")`);
             hideSheetError();
         } else {
             showSheetError("La hoja de cálculo está vacía. Agrega productos en Google Sheets.");

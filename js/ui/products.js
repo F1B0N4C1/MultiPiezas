@@ -88,3 +88,29 @@ export function renderProducts() {
         dom.grid.appendChild(fragment);
     }
 }
+
+/**
+ * Renderiza tarjetas 'skeleton' con animación de pulso mientras se descargan
+ * los datos reales de los repuestos desde Google Sheets.
+ * @param {number} count - Cantidad de tarjetas skeleton a mostrar (por defecto 6)
+ */
+export function renderSkeleton(count = 6) {
+    dom.grid.innerHTML = "";
+    dom.grid.style.display = "";
+    dom.noResults.classList.add("hidden");
+
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < count; i++) {
+        const card = document.createElement("div");
+        card.className = "card skeleton-card";
+        card.innerHTML = `
+            <div class="card-media skeleton-pulse"></div>
+            <div class="card-body">
+                <div class="skeleton-line skeleton-title skeleton-pulse"></div>
+                <div class="skeleton-line skeleton-desc skeleton-pulse"></div>
+                <div class="skeleton-line skeleton-price skeleton-pulse"></div>
+            </div>`;
+        fragment.appendChild(card);
+    }
+    dom.grid.appendChild(fragment);
+}

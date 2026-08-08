@@ -7,7 +7,7 @@
  */
 import { loadProductsFromSheet } from "./services/googleSheets.js";
 import { buildCategoryFilters } from "./ui/filters.js";
-import { renderProducts } from "./ui/products.js";
+import { renderProducts, renderSkeleton } from "./ui/products.js";
 import { bindModalEvents } from "./ui/modal.js";
 import { bindSearchEvents } from "./ui/search.js";
 import { updateCartBadges, bindCartEvents } from "./features/cart.js";
@@ -22,10 +22,11 @@ function bindAllEvents() {
 }
 
 /**
- * Punto de entrada: carga productos desde Sheets, construye filtros,
- * pinta el catálogo y deja la UI del carrito lista.
+ * Punto de entrada: muestra skeletons de carga, descarga repuestos de Sheets,
+ * construye filtros, pinta el catálogo y deja la UI del carrito lista.
  */
 async function init() {
+    renderSkeleton();
     await loadProductsFromSheet();
     buildCategoryFilters();
     renderProducts();
@@ -34,3 +35,4 @@ async function init() {
 }
 
 init();
+
