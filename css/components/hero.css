@@ -2,7 +2,7 @@
  * hero.css — Sección hero y botones (.btn) usados dentro de ella.
  */
 .hero {
-  background-image: linear-gradient(135deg, rgba(10,10,12,0.85) 0%, rgba(220,38,38,0.35) 100%),
+  background-image: linear-gradient(135deg, rgba(10,10,12,0.85) 0%, rgba(37,211,102,0.3) 100%),
                      url('https://ik.imagekit.io/ajcp/hero-bg.webp?updatedAt=1785221816259');
   background-size: cover;
   background-position: center;
@@ -12,20 +12,22 @@
 .hero-content { max-width: 42rem; }
 .badge-pill {
   display: inline-flex; align-items: center; gap: 0.5rem;
-  background: rgba(220,38,38,0.2); border: 1px solid rgba(239,68,68,0.4);
-  color: #fca5a5; font-size: 0.75rem; font-weight: 600;
+  background: rgba(37,211,102,0.15); border: 1px solid rgba(37,211,102,0.4);
+  color: #86efac; font-size: 0.75rem; font-weight: 600;
   padding: 0.25rem 0.75rem; border-radius: 999px; margin-bottom: 1.25rem;
+  animation: slideInDown 0.35s ease-out;
 }
-.pulse-dot { width: 8px; height: 8px; background: #ef4444; border-radius: 50%; animation: pulse 2s infinite; }
+.pulse-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; animation: pulse 2s infinite; }
 @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.7; transform: scale(1.15); } }
-.hero h2 { font-size: 2.25rem; font-weight: 700; line-height: 1.15; }
-.hero h2 span { color: var(--red); }
+.hero h2 { font-size: 2.25rem; font-weight: 700; line-height: 1.15; animation: fadeIn 0.4s ease-out; }
+.hero h2 span { color: var(--destructive); }
 @media (min-width: 640px) { .hero h2 { font-size: 3.75rem; } }
-.hero p { color: #d4d4d8; margin-top: 1.25rem; font-size: 1.125rem; max-width: 36rem; }
+.hero p { color: #d4d4d8; margin-top: 1.25rem; font-size: 1.125rem; max-width: 36rem; animation: fadeIn 0.5s ease-out; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
 
-.btn { font-weight: 600; padding: 0.75rem 1.5rem; border-radius: 8px; transition: background 0.2s ease; }
-.btn-primary { background: var(--red); color: white; box-shadow: 0 10px 25px rgba(220,38,38,0.3); }
-.btn-primary:hover { background: var(--red-hover); }
+.btn { font-weight: 600; padding: 0.75rem 1.5rem; border-radius: 8px; transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease; }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--primary); color: white; box-shadow: 0 10px 25px rgba(37,211,102,0.3); }
+.btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 14px 30px rgba(37,211,102,0.35); }
 .btn-secondary { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); }
-.btn-secondary:hover { background: rgba(255,255,255,0.2); }
+.btn-secondary:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }

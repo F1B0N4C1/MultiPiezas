@@ -2,16 +2,27 @@
  * variables.css — Design tokens globales del sitio.
  */
 :root {
-  --bg: #0b0b0d;
-  --surface: #15151a;
-  --border: #26262e;
+  /* Neutros cálidos (R >= B) — antes eran azulados (#0b0b0d, #15151a, #26262e),
+     ahora leen más "trusted commerce" y menos "dark tech startup". */
+  --bg: #131110;
+  --surface: #1c1a18;
+  --border: #2c2a27;
   --text: #f5f5f5;
   --text-muted: #a1a1aa;
   --text-dim: #71717a;
-  --red: #dc2626;
-  --red-hover: #b91c1c;
-  --green: #25D366;
-  --green-hover: #1fb855;
+
+  /* Semántica: primary = acción de compra (verde), destructive = peligro/eliminar (rojo) */
+  --primary: #25D366;
+  --primary-hover: #1fb855;
+  --destructive: #dc2626;
+  --destructive-hover: #b91c1c;
+
+  /* Alias legacy — se mantienen por compatibilidad con el resto del CSS */
+  --red: var(--destructive);
+  --red-hover: var(--destructive-hover);
+  --green: var(--primary);
+  --green-hover: var(--primary-hover);
+
   --blue: #2563eb;
   --amber: #f59e0b;
 }

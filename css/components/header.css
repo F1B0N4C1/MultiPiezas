@@ -10,11 +10,11 @@
 .site-header .container { display: flex; align-items: center; justify-content: space-between; padding-top: 1rem; padding-bottom: 1rem; }
 .brand { display: flex; align-items: center; gap: 0.75rem; }
 .brand-icon {
-  width: 40px; height: 40px; border-radius: 8px; background: var(--red);
+  width: 40px; height: 40px; border-radius: 8px; background: var(--destructive);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .brand-name { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; display: block; }
-.brand-name span { color: var(--red); }
+.brand-name span { color: var(--destructive); }
 .brand p { font-size: 0.75rem; color: var(--text-muted); margin-top: -2px; }
 @media (min-width: 640px) { .brand-name { font-size: 1.25rem; } }
 
@@ -31,7 +31,8 @@
 @media (min-width: 640px) { .cart-btn-label { display: inline; } }
 .cart-badge {
   position: absolute; top: -8px; right: -8px;
-  background: var(--red); color: white; font-size: 0.75rem; font-weight: 700;
+  background: var(--primary); color: white; font-size: 0.75rem; font-weight: 700;
   border-radius: 999px; width: 24px; height: 24px;
   display: flex; align-items: center; justify-content: center;
+  animation: softPulse 2s ease-in-out infinite;
 }

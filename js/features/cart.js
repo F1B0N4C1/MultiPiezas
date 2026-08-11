@@ -23,6 +23,7 @@ import { sendCartToWhatsapp } from "./whatsapp.js";
 export function notifySelectionChanged() {
     renderProducts();
     updateCartBadges();
+    updateSendButtonState();
 }
 
 /**
@@ -61,11 +62,50 @@ export function updateCartBadges() {
     }
 }
 
+/**
+ * Un nombre válido tiene al menos 2 caracteres no-espacio.
+ * @param {string} name
+ * @returns {boolean}
+ */
+function isValidName(name) {
+    return name.trim().length >= 2;
+}
+
+/**
+ * Sincroniza el estado visual del campo nombre (borde + mensaje) con
+ * su validez actual.
+ */
+function updateNameFieldVisuals() {
+    const valid = isValidName(dom.clientNameInput.value);
+    const field = dom.clientNameInput.closest(".field");
+    field.classList.toggle("error", !valid);
+    dom.clientNameError.classList.toggle("hidden", valid);
+    return valid;
+}
+
+/**
+ * Habilita "Enviar pedido" solo si hay productos seleccionados Y el
+ * nombre es válido. Se llama tanto al tipear el nombre como al cambiar
+ * la selección de productos (vía notifySelectionChanged), para que
+ * ambos caminos mantengan el botón sincronizado.
+ */
+function updateSendButtonState() {
+    const canSend = state.selected.size > 0 && isValidName(dom.clientNameInput.value);
+    dom.sendWhatsappBtn.disabled = !canSend;
+    dom.sendWhatsappBtn.setAttribute("aria-disabled", String(!canSend));
+}
+
 /** Registra los listeners de "Limpiar carrito" y "Enviar pedido". */
 export function bindCartEvents() {
     dom.clearCartBtn.addEventListener("click", () => {
         clearSelection();
         closeModal();
+    });
+
+    // Validación en tiempo real mientras el usuario escribe su nombre.
+    dom.clientNameInput.addEventListener("input", () => {
+        updateNameFieldVisuals();
+        updateSendButtonState();
     });
 
     dom.sendWhatsappBtn.addEventListener("click", () => {
@@ -74,12 +114,11 @@ export function bindCartEvents() {
         const name = dom.clientNameInput.value.trim();
         const comment = dom.clientCommentInput.value.trim();
 
-        if (!name) {
-            dom.clientNameInput.style.borderColor = "#ef4444";
+        // Defensivo: el botón ya debería estar disabled si esto falla,
+        // pero no confiamos únicamente en el estado del DOM.
+        if (!isValidName(name)) {
+            updateNameFieldVisuals();
             dom.clientNameInput.focus();
-            setTimeout(() => {
-                dom.clientNameInput.style.borderColor = "";
-            }, 3000);
             return;
         }
 

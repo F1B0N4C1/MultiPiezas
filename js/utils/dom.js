@@ -19,6 +19,7 @@ export const dom = {
     whatsappFloatText: document.getElementById("whatsappFloatText"),
     whatsappFloatCount: document.getElementById("whatsappFloatCount"),
     clientNameInput: document.getElementById("clientName"),
+    clientNameError: document.getElementById("clientNameError"),
     clientCommentInput: document.getElementById("clientComment"),
     openCartBtn: document.getElementById("openCartBtn"),
     closeModalBtn: document.getElementById("closeModal"),
