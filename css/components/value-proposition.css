@@ -1,0 +1,131 @@
+/**
+ * value-proposition.css — Sección "¿Por qué elegir MultiPiezas?"
+ * 
+ * Diseño responsivo con grid que colapsa de 3 cols (desktop) → 2 cols (tablet) → 1 col (móvil).
+ * Centraliza el contenido introductorio y proporciona espaciado consistente sin excesos.
+ */
+
+.value-section {
+  background: var(--bg);
+  padding-top: 4rem;
+  padding-bottom: 4rem;
+}
+
+.value-head {
+  text-align: center;
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.value-head h3 {
+  color: var(--text);
+  margin-bottom: 1rem;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.value-head p {
+  color: var(--text-muted);
+  font-size: 1.125rem;
+  max-width: 42rem;
+  margin: 0 auto 2.5rem auto;
+  line-height: 1.6;
+}
+
+/* Grid de beneficios: 3 columnas en desktop */
+.benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.benefit-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  transition: all 0.3s ease;
+}
+
+.benefit-card:hover {
+  border-color: var(--primary);
+  background: rgba(37, 211, 102, 0.05);
+}
+
+.benefit-card svg {
+  width: 32px;
+  height: 32px;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.benefit-card h4 {
+  font-size: 1.25rem;
+  color: var(--text);
+  margin: 0;
+  font-weight: 600;
+}
+
+.benefit-card p {
+  font-size: 0.875rem;
+  color: var(--text-dim);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Tablet: 2 columnas */
+@media (max-width: 1024px) {
+  .benefits-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+
+  .value-head h3 {
+    font-size: 1.75rem;
+  }
+
+  .value-head p {
+    font-size: 1rem;
+  }
+}
+
+/* Móvil: 1 columna */
+@media (max-width: 640px) {
+  .value-section {
+    padding-top: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+
+  .benefits-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .value-head h3 {
+    font-size: 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .value-head p {
+    font-size: 0.95rem;
+    margin-bottom: 2rem;
+  }
+
+  .benefit-card {
+    padding: 1.25rem;
+  }
+
+  .benefit-card h4 {
+    font-size: 1.1rem;
+  }
+
+  .benefit-card p {
+    font-size: 0.8125rem;
+  }
+}
