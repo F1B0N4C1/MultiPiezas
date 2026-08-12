@@ -23,3 +23,9 @@ img { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* focus-visible: mejora la experiencia de teclado sin interferir con :hover */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

@@ -3,7 +3,7 @@
  *
  * DEPENDENCIA CIRCULAR INTENCIONAL con ui/products.js y ui/modal.js
  * (esos dos módulos, a su vez, importan toggleProductSelection desde acá).
- * Ver la nota al respecto en la cabecera de esos dos archivos y en
+ * Ver la nota al respecto en la cabecera de esos archivos y en
  * docs/ADR/0002 — es segura porque las funciones importadas de aquí
  * solo se invocan dentro de handlers de eventos, nunca durante la
  * evaluación inicial de los módulos.
@@ -13,6 +13,7 @@ import { dom } from "../utils/dom.js";
 import { renderProducts } from "../ui/products.js";
 import { closeModal } from "../ui/modal.js";
 import { sendCartToWhatsapp } from "./whatsapp.js";
+import { saveToLocalStorage } from "../state/appState.js";
 
 /**
  * Punto único de sincronización UI ↔ estado de selección.
@@ -24,6 +25,7 @@ export function notifySelectionChanged() {
     renderProducts();
     updateCartBadges();
     updateSendButtonState();
+    saveToLocalStorage(); // <-- GUARDAR EN localStorage
 }
 
 /**

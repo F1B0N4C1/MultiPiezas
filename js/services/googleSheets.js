@@ -9,6 +9,22 @@ import { CONFIG } from "../config/config.js";
 import { state } from "../state/appState.js";
 import { dom } from "../utils/dom.js";
 
+/** Retry automático con backoff exponencial */
+export async function withRetry(fn, maxAttempts = 3, baseDelay = 1000) {
+    let lastError;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            return await fn();
+        } catch (e) {
+            lastError = e;
+            const delay = baseDelay * Math.pow(2, attempt - 1);
+            console.warn(`⚠️ Intento ${attempt} de ${maxAttempts} falló. Reintentando en ${delay}s...`);
+            await new Promise((resolve) => setTimeout(resolve, delay));
+        }
+    }
+    throw lastError;
+}
+
 /**
  * Obtiene el nombre de la primera pestaña (tab) del Sheet.
  * @returns {Promise<string>}
@@ -106,30 +122,90 @@ export function hideSheetError() {
 
 /**
  * Orquesta la carga completa de productos desde Google Sheets:
- * resuelve el nombre de la pestaña, trae los valores, los parsea
- * y actualiza `state.products`. Muestra un mensaje de error en el DOM
- * si algo falla o si la hoja está vacía.
+ * PRIMERO intenta usar el caché de localStorage (P8).
+ * Si los datos son recientes (< CACHE_TTL minutos), los usa directamente.
+ * Si no, hace fetch a Sheets con retry automático (backoff exponencial).
+ * Si el fetch falla después de reintentos, usa datos en caché aún si expiraron
+ * (modo offline degradado) y avisa al usuario.
+ * Muestra mensajes diferenciados según el escenario.
  * @returns {Promise<void>}
  */
 export async function loadProductsFromSheet() {
     try {
+        // --- INTENTAR CARGAR CACHÉ (P8) ---
+        const cacheOk = await import("../state/appState.js")
+            .then((mod) => mod.loadFromLocalStorage())
+            .then((usedCache) => usedCache);
+
+        if (cacheOk) {
+            console.log("✅ Usando productos en caché de localStorage");
+            hideSheetError();
+            return;
+        }
+
+        // No hay caché válido: intentar fetch a Sheets con retry
         if (!CONFIG.GOOGLE_API_KEY) {
             throw new Error("Falta configurar GOOGLE_API_KEY en config.js");
         }
 
         const sheetName = CONFIG.SHEET_TAB || "InventarioMP";
-        const rows = await fetchSheetValues(sheetName);
+
+        // Wrap the fetch in retry con backoff exponencial
+        const fetchFn = () => fetchSheetValues(sheetName);
+        let rows;
+        try {
+            rows = await withRetry(fetchFn, 3, 2);
+        } catch (fetchError) {
+            // Fetch falló después de 3 intentos: verificar si hay datos en localStorage expirados
+            console.error("❌ Google Sheets inaccesible después de reintentos", fetchError);
+
+            // Intentar usar caché expirado con aviso al usuario
+            const { state: appState } = await import("../state/appState.js");
+            const raw = localStorage.getItem("multipiezas-state");
+            if (raw) {
+                try {
+                    const { products, timestamp } = JSON.parse(raw);
+                    const now = Date.now();
+                    const expired = (now - timestamp) >= appState.CACHE_TTL * 60 * 1000;
+
+                    if (products && products.length > 0) {
+                        // Usar datos expirados pero informar al usuario
+                        state.products = products;
+                        console.warn("🟡 Usando productos expirados de localStorage (modo offline degradado)");
+                        // main.js llamará a renderProducts() después
+                        hideSheetError();
+                        return;
+                    }
+                } catch (e) {
+                    console.warn("No se pudieron leer datos expirados de localStorage", e);
+                }
+            }
+
+            // Sin datos en absoluto: mostrar error grave
+            throw new Error("Google Sheets inaccesible y no hay datos guardados localmente. Verifica tu conexión.");
+        }
+
         const parsed = parseSheetRows(rows);
 
         if (parsed.length > 0) {
             state.products = parsed;
+            // Guardar en caché para próxima visita
+            import("../state/appState.js")
+                .then((mod) => mod.saveToLocalStorage())
+                .catch(() => {});
             console.log(`✅ ${state.products.length} productos cargados desde Google Sheets ("${sheetName}")`);
             hideSheetError();
         } else {
-            showSheetError("La hoja de cálculo está vacía. Agrega productos en Google Sheets.");
+            // Hoja vacía: incluso en modo offline, avisar
+            dom.grid.innerHTML = "";
+            dom.noResults.classList.remove("hidden");
+            showSheetError("La hoja de cálculo está vacía. Agrega productos en Google Sheets o trabaja en modo offline con datos locales.");
         }
     } catch (e) {
-        showSheetError("No se pudo conectar con Google Sheets. Revisa la consola (F12) para más detalle.");
-        console.error("Error:", e);
+        // Error final: mostrar mensaje amigable
+        dom.grid.innerHTML = "";
+        dom.noResults.classList.remove("hidden");
+        showSheetError(e.message || "Error inesperado al cargar productos. Revisa la consola (F12) para más detalle.");
+        console.error("Error crítico en loadProductsFromSheet:", e);
     }
 }

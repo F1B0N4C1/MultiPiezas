@@ -9,6 +9,10 @@
  * Contrato: cualquier módulo que modifique `state.selected` debe
  * disparar `notifySelectionChanged()` (features/cart.js) a continuación,
  * para mantener sincronizada la UI.
+ *
+ * Persistencia: `state.selected` y `state.products` se guardan en
+ * `localStorage` para mantener el carrito y el catálogo entre sesiones.
+ * Los productos usan caché con timestamp (ver P8 en docs/pendientes.md).
  */
 export const state = {
     /** @type {Array<object>} Productos cargados desde Google Sheets. Sin datos locales. */
@@ -22,3 +26,75 @@ export const state = {
     /** @type {string} Texto de búsqueda actual. */
     searchQuery: "",
 };
+
+/** Tiempo de vida del caché de productos en minutos (30 min por defecto) */
+export const CACHE_TTL = 30;
+
+/**
+ * Serializa `state.selected` a array para guardar en localStorage.
+ * @returns {number[]}
+ */
+export function serializeSelection() {
+    return Array.from(state.selected);
+}
+
+/**
+ * Rehidrata `state.selected` desde array guardado en localStorage.
+ * @param {number[]} serialized
+ */
+export function deserializeSelection(serialized) {
+    state.selected = new Set(serialized);
+}
+
+/**
+ * Guarda el estado actual en localStorage (selected + products con timestamp).
+ */
+export function saveToLocalStorage() {
+    try {
+        const selected = serializeSelection();
+        const items = {
+            selected: selected,
+            products: state.products,
+            timestamp: Date.now(),
+        };
+        localStorage.setItem("multipiezas-state", JSON.stringify(items));
+    } catch (e) {
+        console.warn("No se pudo guardar el estado en localStorage", e);
+    }
+}
+
+/**
+ * Intenta recuperar el estado guardado en localStorage.
+ * Si los productos tienen menos de CACHE_TTL minutos, los usa como caché.
+ * Si no hay datos o expiraron, retorna false.
+ * @returns {boolean}
+ */
+export function loadFromLocalStorage() {
+    try {
+        const raw = localStorage.getItem("multipiezas-state");
+        if (!raw) return false;
+
+        const { selected, products, timestamp } = JSON.parse(raw);
+        const now = Date.now();
+
+        // Si hay productos y no expiraron (TTL), usarlos como caché
+        if (products && products.length > 0 && (now - timestamp) < CACHE_TTL * 60 * 1000) {
+            state.products = products;
+            state.selected = new Set(selected || []);
+            console.log("🟢 Caché de productos cargado de localStorage");
+            return true;
+        }
+
+        // Si solo hay selección guardada (aunque productos hayan expirado), usarla
+        if (selected && selected.length > 0) {
+            state.selected = new Set(selected);
+            console.log("🟡 Solo selección restaurada de localStorage (productos expirados)");
+            return true;
+        }
+
+        return false;
+    } catch (e) {
+        console.warn("No se pudo recuperar el estado de localStorage", e);
+        return false;
+    }
+}
