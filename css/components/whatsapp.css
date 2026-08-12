@@ -14,5 +14,5 @@
 .whatsapp-count {
   background: white; color: var(--green); font-size: 0.75rem; font-weight: 700;
   border-radius: 999px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
-  animation: softPulse 2s ease-in-out infinite;
 }
+/* Removida animación softPulse para evitar parpadeo del badge */
