@@ -47,20 +47,50 @@ export function clearSelection() {
 /**
  * Actualiza el badge del header y el contador flotante de WhatsApp
  * según la cantidad de productos seleccionados.
+ * 
+ * OPTIMIZACIÓN: Solo actualiza el DOM si el número realmente cambió,
+ * evitando parpadeos innecesarios causados por redibujados.
  */
 export function updateCartBadges() {
     const count = state.selected.size;
-
+    const countStr = String(count);
+    
+    // Actualizar badge del carrito
+    const currentBadgeText = dom.cartBadge.textContent;
+    if (countStr !== currentBadgeText) {
+        dom.cartBadge.textContent = countStr;
+    }
+    
     if (count > 0) {
-        dom.cartBadge.textContent = count;
-        dom.cartBadge.classList.remove("hidden");
-        dom.whatsappFloatCount.textContent = count;
-        dom.whatsappFloatCount.classList.remove("hidden");
-        dom.whatsappFloatText.textContent = `Enviar ${count} ${count === 1 ? "item" : "items"}`;
+        if (dom.cartBadge.classList.contains("hidden")) {
+            dom.cartBadge.classList.remove("hidden");
+        }
+        
+        // Actualizar contador flotante de WhatsApp (solo si cambió)
+        const currentFloatText = dom.whatsappFloatCount.textContent;
+        if (countStr !== currentFloatText) {
+            dom.whatsappFloatCount.textContent = countStr;
+        }
+        
+        if (dom.whatsappFloatCount.classList.contains("hidden")) {
+            dom.whatsappFloatCount.classList.remove("hidden");
+        }
+        
+        // Actualizar texto del botón flotante
+        const newFloatText = `Enviar ${count} ${count === 1 ? "item" : "items"}`;
+        if (dom.whatsappFloatText.textContent !== newFloatText) {
+            dom.whatsappFloatText.textContent = newFloatText;
+        }
     } else {
-        dom.cartBadge.classList.add("hidden");
-        dom.whatsappFloatCount.classList.add("hidden");
-        dom.whatsappFloatText.textContent = "Consultar por WhatsApp";
+        if (!dom.cartBadge.classList.contains("hidden")) {
+            dom.cartBadge.classList.add("hidden");
+        }
+        if (!dom.whatsappFloatCount.classList.contains("hidden")) {
+            dom.whatsappFloatCount.classList.add("hidden");
+        }
+        if (dom.whatsappFloatText.textContent !== "Consultar por WhatsApp") {
+            dom.whatsappFloatText.textContent = "Consultar por WhatsApp";
+        }
     }
 }
 

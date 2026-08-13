@@ -61,9 +61,14 @@ export function createProductCard(p, isSelected) {
 /**
  * Filtra los productos según categoría, subcategoría y búsqueda activas,
  * y vuelve a pintar la grilla del catálogo.
+ * 
+ * OPTIMIZACIÓN: Usa diffing para evitar recarga visual completa.
+ * - Mantiene tarjetas existentes que siguen siendo visibles
+ * - Solo actualiza estado de selección (clase + aria-pressed)
+ * - Solo crea nuevas tarjetas si entran en el filtro
+ * - Solo elimina tarjetas si salen del filtro
  */
 export function renderProducts() {
-    dom.grid.innerHTML = "";
     const query = normalizeText(state.searchQuery);
 
     const filtered = state.products.filter((p) => {
@@ -80,13 +85,56 @@ export function renderProducts() {
     if (filtered.length === 0) {
         dom.noResults.classList.remove("hidden");
         dom.grid.style.display = "none";
-    } else {
-        dom.noResults.classList.add("hidden");
-        dom.grid.style.display = "";
-        const fragment = document.createDocumentFragment();
-        filtered.forEach((p) => fragment.appendChild(createProductCard(p, state.selected.has(p.id))));
-        dom.grid.appendChild(fragment);
+        return;
     }
+
+    dom.noResults.classList.add("hidden");
+    dom.grid.style.display = "";
+
+    // IDs de productos que deberían estar visibles
+    const targetIds = new Set(filtered.map((p) => p.id));
+    
+    // IDs de tarjetas que ya existen en el DOM
+    const currentCards = new Map();
+    dom.grid.querySelectorAll(".card").forEach((card) => {
+        const id = parseInt(card.dataset.id, 10);
+        currentCards.set(id, card);
+    });
+
+    // 1. Remover tarjetas que ya no están en el filtro
+    currentCards.forEach((card, id) => {
+        if (!targetIds.has(id)) {
+            card.remove();
+        }
+    });
+
+    // 2. Actualizar tarjetas existentes (estado de selección)
+    currentCards.forEach((card, id) => {
+        if (targetIds.has(id)) {
+            const isSelected = state.selected.has(id);
+            const wasSelected = card.classList.contains("selected");
+            
+            if (isSelected !== wasSelected) {
+                card.classList.toggle("selected", isSelected);
+                card.setAttribute("aria-pressed", String(isSelected));
+                
+                // Actualizar check y status
+                const checkDot = card.querySelector(".check-dot");
+                const status = card.querySelector(".status");
+                checkDot.innerHTML = isSelected ? ICONS.check : "";
+                status.textContent = isSelected ? "Seleccionado ✓" : "Tocar para agregar";
+            }
+        }
+    });
+
+    // 3. Agregar tarjetas nuevas que no existen
+    const fragment = document.createDocumentFragment();
+    filtered.forEach((p) => {
+        if (!currentCards.has(p.id)) {
+            fragment.appendChild(createProductCard(p, state.selected.has(p.id)));
+        }
+    });
+    dom.grid.appendChild(fragment);
 }
 
 /**
