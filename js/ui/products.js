@@ -63,7 +63,8 @@ export function createProductCard(p, isSelected) {
  * y vuelve a pintar la grilla del catálogo.
  * 
  * OPTIMIZACIÓN: Usa diffing para evitar recarga visual completa.
- * - Mantiene tarjetas existentes que siguen siendo visibles
+ * - Limpia skeleton cards primero (clase "skeleton-card")
+ * - Mantiene tarjetas reales existentes que siguen siendo visibles
  * - Solo actualiza estado de selección (clase + aria-pressed)
  * - Solo crea nuevas tarjetas si entran en el filtro
  * - Solo elimina tarjetas si salen del filtro
@@ -91,24 +92,27 @@ export function renderProducts() {
     dom.noResults.classList.add("hidden");
     dom.grid.style.display = "";
 
+    // 1. LIMPIAR skeleton cards (solo aplica en el primer render)
+    dom.grid.querySelectorAll(".skeleton-card").forEach((card) => card.remove());
+
     // IDs de productos que deberían estar visibles
     const targetIds = new Set(filtered.map((p) => p.id));
     
-    // IDs de tarjetas que ya existen en el DOM
+    // IDs de tarjetas reales que ya existen en el DOM (sin contar skeletons)
     const currentCards = new Map();
-    dom.grid.querySelectorAll(".card").forEach((card) => {
+    dom.grid.querySelectorAll(".card:not(.skeleton-card)").forEach((card) => {
         const id = parseInt(card.dataset.id, 10);
         currentCards.set(id, card);
     });
 
-    // 1. Remover tarjetas que ya no están en el filtro
+    // 2. Remover tarjetas que ya no están en el filtro
     currentCards.forEach((card, id) => {
         if (!targetIds.has(id)) {
             card.remove();
         }
     });
 
-    // 2. Actualizar tarjetas existentes (estado de selección)
+    // 3. Actualizar tarjetas existentes (estado de selección)
     currentCards.forEach((card, id) => {
         if (targetIds.has(id)) {
             const isSelected = state.selected.has(id);
@@ -127,7 +131,7 @@ export function renderProducts() {
         }
     });
 
-    // 3. Agregar tarjetas nuevas que no existen
+    // 4. Agregar tarjetas nuevas que no existen
     const fragment = document.createDocumentFragment();
     filtered.forEach((p) => {
         if (!currentCards.has(p.id)) {
