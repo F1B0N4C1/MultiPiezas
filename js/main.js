@@ -12,6 +12,8 @@ import { bindModalEvents } from "./ui/modal.js";
 import { bindSearchEvents } from "./ui/search.js";
 import { updateCartBadges, bindCartEvents } from "./features/cart.js";
 import { bindWhatsappFloatEvents } from "./features/whatsapp.js";
+import { generateSchema, injectSchema } from "./utils/schema.js";
+import { state } from "./state/appState.js";
 
 /** Registra todos los listeners de la aplicación. */
 function bindAllEvents() {
@@ -32,7 +34,10 @@ async function init() {
     renderProducts();
     updateCartBadges();
     bindAllEvents();
+    
+    // Inyectar schema JSON-LD para SEO después de cargar productos
+    const schema = generateSchema(state.products);
+    injectSchema(schema);
 }
 
 init();
-

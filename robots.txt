@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: 
+
+Sitemap: https://multipiezas.netlify.app/sitemap.xml
+
+# Comentario: Este archivo ayuda a los motores de búsqueda a entender
+# cómo crawlear el sitio. Permite todo, pero les indicamos dónde está el sitemap.
