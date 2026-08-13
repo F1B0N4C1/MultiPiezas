@@ -37,7 +37,7 @@ export function createProductCard(p, isSelected) {
             ${imgHtml}
             ${placeholderHtml}
             <span class="cat-badge ${p.cat}">${p.cat === "auto" ? "Auto" : "Moto"}</span>
-            <div class="check-dot">${isSelected ? ICONS.check : ""}</div>
+            <div class="check-dot">${isSelected ? ICONS.check.tag : ""}</div>
         </div>
         <div class="card-body">
             <h4>${p.name}</h4>
@@ -122,10 +122,17 @@ export function renderProducts() {
                 card.classList.toggle("selected", isSelected);
                 card.setAttribute("aria-pressed", String(isSelected));
                 
-                // Actualizar check y status
+                // Actualizar check y status SIN redibujado innecesario
+                // Usar replaceChildren en lugar de innerHTML para evitar el efecto de recarga
                 const checkDot = card.querySelector(".check-dot");
+                if (isSelected) {
+                    checkDot.replaceChildren();
+                    checkDot.insertAdjacentHTML("beforeend", ICONS.check.tag);
+                } else {
+                    checkDot.textContent = "";
+                }
+                
                 const status = card.querySelector(".status");
-                checkDot.innerHTML = isSelected ? ICONS.check : "";
                 status.textContent = isSelected ? "Seleccionado ✓" : "Tocar para agregar";
             }
         }
