@@ -21,7 +21,7 @@ export function generateSchema(products = []) {
         },
         "areaServed": {
             "@type": "Country",
-            "name": "Argentina"
+            "name": "Bolivia"
         },
         "contactPoint": {
             "@type": "ContactPoint",

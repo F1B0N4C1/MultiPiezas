@@ -127,24 +127,9 @@ npx http-server -p 8080
 
 ## 🔧 Configuración
 
-### Variables de entorno (producción)
+Todas las constantes del proyecto (`SHEET_ID`, `GOOGLE_API_KEY`, `WHATSAPP_NUMBER`) viven directamente en `js/config/config.js`. El proyecto es 100% estático, sin build step, así que no hay variables de entorno: se edita ese archivo directamente.
 
-En **Netlify** (Build & deploy → Environment):
-
-```
-VITE_SHEET_ID=1XnSq91BKGhaFLzOjVv_HM2m9wQtJlb48DEJDtYSSKcU
-VITE_GOOGLE_API_KEY=<tu_key_restringida>
-VITE_WHATSAPP_NUMBER=59173617867
-```
-
-### Archivo local (desarrollo)
-
-1. Copia `.env.example` a `.env.local`:
-   ```bash
-   cp .env.example .env.local
-   ```
-
-2. Completa tus valores en `.env.local` (este archivo **nunca se commitea**)
+**Protección de la API Key:** está restringida por HTTP referrer en Google Cloud Console (solo acepta pedidos desde `multipiezas.netlify.app` y los orígenes de desarrollo local autorizados). Esa restricción es la protección real — no depende de ocultar el valor en el código.
 
 ---
 
@@ -183,10 +168,12 @@ WHATSAPP_NUMBER: "59173617867",  // ← Cambiar este número (sin símbolos)
 En `css/variables.css`:
 ```css
 :root {
-    --color-primary: #dc2626;      /* Rojo principal */
-    --color-secondary: #1e1e1e;    /* Fondo oscuro */
-    --color-accent: #10b981;       /* Verde (opciones) */
-    /* ... más variables */
+    --bg: #131110;              /* Fondo general del sitio */
+    --surface: #1c1a18;         /* Fondo de tarjetas y superficies */
+    --primary: #25D366;         /* Verde: WhatsApp y acciones principales */
+    --destructive: #dc2626;     /* Rojo: marca y acciones de eliminar */
+    --text: #f5f5f5;            /* Texto principal */
+    /* ... más variables (ver css/variables.css para la lista completa) */
 }
 ```
 

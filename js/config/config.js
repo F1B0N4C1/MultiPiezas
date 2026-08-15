@@ -1,11 +1,15 @@
 /**
  * config.js — Constantes de configuración de la aplicación.
  *
- * NOTA (roadmap, no bloqueante):
- * GOOGLE_API_KEY viaja en el bundle público del cliente porque el proyecto
- * corre 100% estático en Netlify Free. Si en el futuro se quiere ocultar
- * la key sin salir de Netlify Free, la opción natural es una Netlify
- * Function que actúe de proxy hacia Google Sheets. Ver docs/ADR/0004.
+ * SEGURIDAD: GOOGLE_API_KEY es pública (viaja en el bundle del cliente,
+ * visible con F12) porque el proyecto es 100% estático en Netlify Free,
+ * sin backend que la oculte. La protección real es la restricción por
+ * HTTP referrer configurada en Google Cloud Console: la key solo
+ * responde a pedidos desde los dominios autorizados ahí.
+ *
+ * Si en el futuro se agrega un backend (ej. Netlify Functions), recién
+ * ahí tendría sentido mover esta key a una variable de entorno del
+ * lado del servidor.
  */
 export const CONFIG = Object.freeze({
     SHEET_ID: "1XnSq91BKGhaFLzOjVv_HM2m9wQtJlb48DEJDtYSSKcU",

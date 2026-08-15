@@ -6,7 +6,7 @@
  * de filtros, carrito ni WhatsApp.
  */
 import { CONFIG } from "../config/config.js";
-import { state } from "../state/appState.js";
+import { state, loadFromLocalStorage, saveToLocalStorage } from "../state/appState.js";
 import { dom } from "../utils/dom.js";
 
 /** Retry automático con backoff exponencial */
@@ -23,23 +23,6 @@ export async function withRetry(fn, maxAttempts = 3, baseDelay = 1000) {
         }
     }
     throw lastError;
-}
-
-/**
- * Obtiene el nombre de la primera pestaña (tab) del Sheet.
- * @returns {Promise<string>}
- */
-async function fetchSheetTabName() {
-    const url = `https://sheets.googleapis.com/v4/spreadsheets/${CONFIG.SHEET_ID}?key=${CONFIG.GOOGLE_API_KEY}&fields=sheets.properties.title`;
-    const res = await fetch(url);
-    if (!res.ok) {
-        const errBody = await res.json().catch(() => null);
-        throw new Error(`HTTP ${res.status} (metadata): ${errBody?.error?.message || "sin detalle"}`);
-    }
-    const data = await res.json();
-    const sheetName = data.sheets?.[0]?.properties?.title;
-    if (!sheetName) throw new Error("No se encontró ninguna pestaña en el Sheet");
-    return sheetName;
 }
 
 /**
@@ -133,9 +116,7 @@ export function hideSheetError() {
 export async function loadProductsFromSheet() {
     try {
         // --- INTENTAR CARGAR CACHÉ (P8) ---
-        const cacheOk = await import("../state/appState.js")
-            .then((mod) => mod.loadFromLocalStorage())
-            .then((usedCache) => usedCache);
+        const cacheOk = loadFromLocalStorage();
 
         if (cacheOk) {
             console.log("✅ Usando productos en caché de localStorage");
@@ -159,14 +140,11 @@ export async function loadProductsFromSheet() {
             // Fetch falló después de 3 intentos: verificar si hay datos en localStorage expirados
             console.error("❌ Google Sheets inaccesible después de reintentos", fetchError);
 
-            // Intentar usar caché expirado con aviso al usuario
-            const { state: appState } = await import("../state/appState.js");
+            // Intentar usar caché aunque haya expirado, con aviso al usuario
             const raw = localStorage.getItem("multipiezas-state");
             if (raw) {
                 try {
-                    const { products, timestamp } = JSON.parse(raw);
-                    const now = Date.now();
-                    const expired = (now - timestamp) >= appState.CACHE_TTL * 60 * 1000;
+                    const { products } = JSON.parse(raw);
 
                     if (products && products.length > 0) {
                         // Usar datos expirados pero informar al usuario
@@ -190,9 +168,7 @@ export async function loadProductsFromSheet() {
         if (parsed.length > 0) {
             state.products = parsed;
             // Guardar en caché para próxima visita
-            import("../state/appState.js")
-                .then((mod) => mod.saveToLocalStorage())
-                .catch(() => {});
+            saveToLocalStorage();
             console.log(`✅ ${state.products.length} productos cargados desde Google Sheets ("${sheetName}")`);
             hideSheetError();
         } else {

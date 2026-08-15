@@ -31,7 +31,7 @@ export function sendCartToWhatsapp(name, comment) {
         const p = findProductById(id);
         msg += `${i + 1}. ${p.name} — ${p.price}\n`;
     });
-    msg += `\n Nombre: ${name}\n📍 Para envío a consultar`;
+    msg += `\nNombre: ${name}\n🚚 Para envío a consultar`;
     if (comment) msg += `\n💬 ${comment}`;
     msg += "\n\nQuedo atento a su respuesta. Gracias.";
 

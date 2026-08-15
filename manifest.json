@@ -4,7 +4,7 @@
   "description": "Repuestos originales y alternativos para autos y motos en Santa Cruz, Bolivia",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b0b0d",
+  "background_color": "#131110",
   "theme_color": "#dc2626",
   "icons": [
     {
