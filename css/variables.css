@@ -9,13 +9,23 @@
   --border: #2c2a27;
   --text: #e0e0e0;
   --text-muted: #a1a1aa;
-  --text-dim: #5a5a64;
+  /* #5a5a64 original daba 2.76:1 sobre --bg (falla WCAG AA, que exige 4.5:1 en
+     texto normal). Este tono da ~5.3:1 manteniendo la misma calidez (R >= B). */
+  --text-dim: #8a8886;
 
   /* Semántica: primary = acción de compra (verde), destructive = peligro/eliminar (rojo) */
   --primary: #25D366;
   --primary-hover: #1fb855;
+  /* Componentes RGB de --primary, para usar en rgba(var(--primary-rgb), X)
+     y evitar repetir "37,211,102" hardcodeado en hero.css/catalog.css/modal.css. */
+  --primary-rgb: 37, 211, 102;
   --destructive: #dc2626;
   --destructive-hover: #b91c1c;
+  /* Rojo de marca (ícono/logo, header, footer, hero). Mismo valor hex que
+     --destructive hoy, pero es un token aparte a propósito: la marca no
+     debería depender de la semántica de "peligro/eliminar". Si el rojo de
+     error cambia en el futuro, el logo no se mueve con él (y viceversa). */
+  --brand: #dc2626;
 
   /* Alias legacy — se mantienen por compatibilidad con el resto del CSS */
   --red: var(--destructive);

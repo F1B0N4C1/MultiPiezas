@@ -29,9 +29,15 @@
   to { transform: scale(1); opacity: 1; }
 }
 
-@keyframes softPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.15); }
+}
+
+@keyframes skeletonGlow {
+  0% { opacity: 0.35; }
+  50% { opacity: 0.75; }
+  100% { opacity: 0.35; }
 }
 
 @keyframes shake {
@@ -43,8 +49,9 @@
 /*
  * Stagger: entrada en cascada para las dos grillas del sitio
  * (grid de productos y las 3 tarjetas de "¿Cómo funciona?").
- * Cada tarjeta ya trae su propia animación (scaleIn) definida en
- * cards.css / steps.css; acá solo se escalona el momento en que arranca.
+ * El keyframe scaleIn está definido arriba en este mismo archivo;
+ * cards.css / steps.css solo lo aplican (animation: scaleIn ...) sobre
+ * sus tarjetas. Acá solo se escalona el momento en que cada una arranca.
  */
 .product-grid > *:nth-child(1),
 .steps > *:nth-child(1) { animation-delay: 0ms; }

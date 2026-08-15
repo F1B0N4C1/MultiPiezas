@@ -25,6 +25,7 @@ export const dom = {
     closeModalBtn: document.getElementById("closeModal"),
     clearCartBtn: document.getElementById("clearCart"),
     sendWhatsappBtn: document.getElementById("sendWhatsapp"),
+    copyrightYear: document.getElementById("copyrightYear"),
 };
 
 export const ICONS = {

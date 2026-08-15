@@ -14,6 +14,7 @@ import { updateCartBadges, bindCartEvents } from "./features/cart.js";
 import { bindWhatsappFloatEvents } from "./features/whatsapp.js";
 import { generateSchema, injectSchema } from "./utils/schema.js";
 import { state } from "./state/appState.js";
+import { dom } from "./utils/dom.js";
 
 /** Registra todos los listeners de la aplicación. */
 function bindAllEvents() {
@@ -23,11 +24,17 @@ function bindAllEvents() {
     bindWhatsappFloatEvents();
 }
 
+/** Actualiza el año del copyright en el footer (evita hardcodear el año en el HTML). */
+function setFooterYear() {
+    if (dom.copyrightYear) dom.copyrightYear.textContent = new Date().getFullYear();
+}
+
 /**
  * Punto de entrada: muestra skeletons de carga, descarga repuestos de Sheets,
  * construye filtros, pinta el catálogo y deja la UI del carrito lista.
  */
 async function init() {
+    setFooterYear();
     renderSkeleton();
     await loadProductsFromSheet();
     buildCategoryFilters();

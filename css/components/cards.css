@@ -33,11 +33,6 @@
 .status { font-size: 0.75rem; color: var(--text-dim); }
 
 /* Skeleton Loading State */
-@keyframes skeletonGlow {
-  0% { opacity: 0.35; }
-  50% { opacity: 0.75; }
-  100% { opacity: 0.35; }
-}
 .skeleton-pulse {
   animation: skeletonGlow 1.4s ease-in-out infinite;
   background: rgba(255, 255, 255, 0.08);
