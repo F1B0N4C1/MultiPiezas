@@ -30,11 +30,9 @@ export const dom = {
 
 export const ICONS = {
     check: {
-        tag: `<svg width="16" height="16" fill="none" stroke="white" stroke-width="3" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>`,
-        ariaLabel: "Producto seleccionado"
+        tag: `<svg width="16" height="16" fill="none" stroke="white" stroke-width="3" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>`
     },
     remove: {
-        tag: `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg>`,
-        ariaLabel: "Quitar producto"
+        tag: `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg>`
     },
 };

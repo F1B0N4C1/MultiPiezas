@@ -6,7 +6,7 @@
  *   cart.js      -> importa renderProducts (para repintar tras seleccionar)
  * Es segura porque ninguna de las dos funciones se ejecuta en el momento
  * de evaluar el módulo: ambas se invocan más tarde, dentro de handlers de
- * eventos, cuando el grafo de módulos ya terminó de cargar. Ver docs/ADR/0002.
+ * eventos, cuando el grafo de módulos ya terminó de cargar.
  */
 import { state } from "../state/appState.js";
 import { dom, ICONS } from "../utils/dom.js";
@@ -19,7 +19,7 @@ import { toggleProductSelection } from "../features/cart.js";
  * @param {boolean} isSelected
  * @returns {HTMLDivElement}
  */
-export function createProductCard(p, isSelected) {
+function createProductCard(p, isSelected) {
     const card = document.createElement("div");
     card.className = `card${isSelected ? " selected" : ""}`;
     card.dataset.id = p.id;

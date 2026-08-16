@@ -10,7 +10,7 @@ import { state, loadFromLocalStorage, saveToLocalStorage } from "../state/appSta
 import { dom } from "../utils/dom.js";
 
 /** Retry automático con backoff exponencial */
-export async function withRetry(fn, maxAttempts = 3, baseDelay = 1000) {
+async function withRetry(fn, maxAttempts = 3, baseDelay = 1000) {
     let lastError;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
@@ -47,7 +47,7 @@ async function fetchSheetValues(sheetName) {
  * @param {Array<Array<string>>} rows
  * @returns {Array<object>}
  */
-export function parseSheetRows(rows) {
+function parseSheetRows(rows) {
     if (rows.length < 2) return [];
 
     const headers = rows[0].map((h) => (h || "").toString().toLowerCase().trim());
@@ -76,7 +76,7 @@ export function parseSheetRows(rows) {
  * Muestra un bloque de error visible cuando no hay productos disponibles.
  * @param {string} msg
  */
-export function showSheetError(msg) {
+function showSheetError(msg) {
     hideSheetError();
     const container = document.querySelector(".container");
     const div = document.createElement("div");
@@ -98,7 +98,7 @@ export function showSheetError(msg) {
 }
 
 /** Elimina el bloque de error de Sheets si está presente. */
-export function hideSheetError() {
+function hideSheetError() {
     const err = document.getElementById("sheet-error");
     if (err) err.remove();
 }
@@ -134,8 +134,11 @@ export async function loadProductsFromSheet() {
         // Wrap the fetch in retry con backoff exponencial
         const fetchFn = () => fetchSheetValues(sheetName);
         let rows;
+        // Reintentos con base de 1.5s (delays reales: 1.5s antes del 2º intento,
+        // 3s antes del 3º). Antes se pasaba "2" (2ms) por error: no le daba
+        // tiempo real a la red ni a la cuota de Google para recuperarse.
         try {
-            rows = await withRetry(fetchFn, 3, 2);
+            rows = await withRetry(fetchFn, 3, 1500);
         } catch (fetchError) {
             // Fetch falló después de 3 intentos: verificar si hay datos en localStorage expirados
             console.error("❌ Google Sheets inaccesible después de reintentos", fetchError);

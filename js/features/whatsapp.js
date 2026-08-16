@@ -11,7 +11,7 @@ import { openModal } from "../ui/modal.js";
  * Abre WhatsApp con un texto dado, en una pestaña nueva y segura.
  * @param {string} text
  */
-export function openWhatsapp(text) {
+function openWhatsapp(text) {
     window.open(
         `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`,
         "_blank",

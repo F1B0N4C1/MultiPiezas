@@ -19,6 +19,16 @@ img { display: block; max-width: 100%; height: auto; }
 /* Utilidad transversal: usada en header, modal y contadores flotantes */
 .hidden { display: none !important; }
 
+/* Fallback visible solo cuando JS está deshabilitado (ver noscript en index.html) */
+.noscript-banner {
+  background: var(--surface);
+  color: var(--text);
+  padding: 1rem 1.5rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.noscript-banner a { color: var(--primary); font-weight: 700; }
+
 /* Accesibilidad: respetar "reducir movimiento" en todo el sitio */
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

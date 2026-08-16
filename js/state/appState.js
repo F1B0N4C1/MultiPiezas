@@ -3,8 +3,7 @@
  *
  * Se exporta un único objeto mutable `state`. Todos los módulos que
  * necesiten leer o escribir estado importan esta misma instancia
- * (no hay getters/setters intermedios por ahora; ver docs/Arquitectura.md
- * para el criterio de cuándo introducirlos).
+ * (no hay getters/setters intermedios por ahora).
  *
  * Contrato: cualquier módulo que modifique `state.selected` debe
  * disparar `notifySelectionChanged()` (features/cart.js) a continuación,
@@ -12,7 +11,7 @@
  *
  * Persistencia: `state.selected` y `state.products` se guardan en
  * `localStorage` para mantener el carrito y el catálogo entre sesiones.
- * Los productos usan caché con timestamp (ver P8 en docs/pendientes.md).
+ * Los productos usan caché con timestamp (ver CACHE_TTL más abajo).
  */
 export const state = {
     /** @type {Array<object>} Productos cargados desde Google Sheets. Sin datos locales. */
@@ -28,13 +27,13 @@ export const state = {
 };
 
 /** Tiempo de vida del caché de productos en minutos (30 min por defecto) */
-export const CACHE_TTL = 30;
+const CACHE_TTL = 30;
 
 /**
  * Serializa `state.selected` a array para guardar en localStorage.
  * @returns {number[]}
  */
-export function serializeSelection() {
+function serializeSelection() {
     return Array.from(state.selected);
 }
 
@@ -42,7 +41,7 @@ export function serializeSelection() {
  * Rehidrata `state.selected` desde array guardado en localStorage.
  * @param {number[]} serialized
  */
-export function deserializeSelection(serialized) {
+function deserializeSelection(serialized) {
     state.selected = new Set(serialized);
 }
 
@@ -80,16 +79,18 @@ export function loadFromLocalStorage() {
         // Si hay productos y no expiraron (TTL), usarlos como caché
         if (products && products.length > 0 && (now - timestamp) < CACHE_TTL * 60 * 1000) {
             state.products = products;
-            state.selected = new Set(selected || []);
+            deserializeSelection(selected || []);
             console.log("🟢 Caché de productos cargado de localStorage");
             return true;
         }
 
-        // Si solo hay selección guardada (aunque productos hayan expirado), usarla
+        // Si solo hay selección guardada (productos expirados o inexistentes),
+        // restaurarla en memoria pero retornar false: NO hay catálogo válido
+        // que mostrar, loadProductsFromSheet() debe hacer fetch real igual.
         if (selected && selected.length > 0) {
-            state.selected = new Set(selected);
-            console.log("🟡 Solo selección restaurada de localStorage (productos expirados)");
-            return true;
+            deserializeSelection(selected);
+            console.log("🟡 Selección restaurada; el catálogo se descargará de Sheets (caché de productos expirado)");
+            return false;
         }
 
         return false;

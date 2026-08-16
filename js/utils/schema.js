@@ -26,7 +26,7 @@ export function generateSchema(products = []) {
         "contactPoint": {
             "@type": "ContactPoint",
             "contactType": "Customer Service",
-            "availableLanguageID": "es"
+            "availableLanguage": "Spanish"
         }
     };
 

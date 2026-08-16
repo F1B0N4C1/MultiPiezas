@@ -34,6 +34,17 @@
 <script type="module" src="js/main.js"></script>
 </head>
 <body id="top">
+  <!-- Fallback si JavaScript está deshabilitado: el catálogo entero depende
+       de JS (sin este, no hay backend/SSR que renderice nada), así que se
+       ofrece un contacto directo por WhatsApp para no dejar al usuario
+       frente a una página vacía sin ninguna salida. -->
+  <noscript>
+    <div class="noscript-banner">
+      Este catálogo necesita JavaScript para mostrar los productos. Mientras tanto, escribinos directo por
+      <a href="https://wa.me/59173617867">WhatsApp</a> y te cotizamos igual.
+    </div>
+  </noscript>
+
   <!-- Sprite de íconos SVG reutilizados (brand + whatsapp). No se muestra directamente. -->
   <svg style="display:none" aria-hidden="true">
     <symbol id="icon-brand" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></symbol>

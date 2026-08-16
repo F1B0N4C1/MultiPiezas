@@ -5,7 +5,7 @@
  * refactorización (que mencionaba header, hero, catalog, cards, modal,
  * footer, whatsapp). Se agrega porque el sitio tiene esta sección propia
  * y meterla dentro de catalog.css hubiera mezclado dos componentes sin
- * relación. Ver docs/ADR/0005.
+ * relación.
  *
  * CAMBIO (Prioridad baja): .step-number ahora es verde (--primary) en lugar
  * de rojo, para reforzar que es parte de un "flujo de compra positivo".

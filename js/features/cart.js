@@ -3,10 +3,9 @@
  *
  * DEPENDENCIA CIRCULAR INTENCIONAL con ui/products.js y ui/modal.js
  * (esos dos módulos, a su vez, importan toggleProductSelection desde acá).
- * Ver la nota al respecto en la cabecera de esos archivos y en
- * docs/ADR/0002 — es segura porque las funciones importadas de aquí
- * solo se invocan dentro de handlers de eventos, nunca durante la
- * evaluación inicial de los módulos.
+ * Ver la nota al respecto en la cabecera de esos archivos — es segura
+ * porque las funciones importadas de aquí solo se invocan dentro de
+ * handlers de eventos, nunca durante la evaluación inicial de los módulos.
  */
 import { state } from "../state/appState.js";
 import { dom } from "../utils/dom.js";
@@ -21,7 +20,7 @@ import { saveToLocalStorage } from "../state/appState.js";
  * a esta función después, en vez de repetir renderProducts+updateCartBadges
  * sueltos en cada lugar.
  */
-export function notifySelectionChanged() {
+function notifySelectionChanged() {
     renderProducts();
     updateCartBadges();
     updateSendButtonState();
@@ -39,7 +38,7 @@ export function toggleProductSelection(id) {
 }
 
 /** Vacía por completo el carrito. */
-export function clearSelection() {
+function clearSelection() {
     state.selected.clear();
     notifySelectionChanged();
 }

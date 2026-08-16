@@ -9,9 +9,15 @@ import { renderProducts } from "./products.js";
 export function bindSearchEvents() {
     if (!dom.searchInput) return;
 
+    // Debounce: espera 150ms sin tipear antes de repintar. Evita que cada
+    // tecla dispare un renderProducts() completo (relevante en gama baja).
+    let debounceTimer;
     dom.searchInput.addEventListener("input", () => {
-        state.searchQuery = dom.searchInput.value.trim();
-        renderProducts();
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            state.searchQuery = dom.searchInput.value.trim();
+            renderProducts();
+        }, 150);
     });
 
     if (dom.clearSearchBtn) {
