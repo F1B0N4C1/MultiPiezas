@@ -33,7 +33,7 @@ function createCartRow(p) {
     const removeBtn = document.createElement("button");
     removeBtn.className = "remove-btn";
     removeBtn.setAttribute("aria-label", `Quitar ${p.name}`);
-    removeBtn.innerHTML = ICONS.remove;
+    removeBtn.innerHTML = ICONS.remove.tag;
     removeBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         toggleProductSelection(p.id);

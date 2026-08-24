@@ -25,6 +25,7 @@ export const dom = {
     closeModalBtn: document.getElementById("closeModal"),
     clearCartBtn: document.getElementById("clearCart"),
     sendWhatsappBtn: document.getElementById("sendWhatsapp"),
+    sendWhatsappText: document.getElementById("sendWhatsappText"),
     copyrightYear: document.getElementById("copyrightYear"),
 };
 

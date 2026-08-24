@@ -27,9 +27,12 @@ function openWhatsapp(text) {
  */
 export function sendCartToWhatsapp(name, comment) {
     let msg = "Buen día, necesito cotización de los siguientes repuestos:\n\n";
-    [...state.selected].forEach((id, i) => {
+    let i = 0;
+    [...state.selected].forEach((id) => {
         const p = findProductById(id);
-        msg += `${i + 1}. ${p.name} — ${p.price}\n`;
+        if (!p) return; // producto ya no existe en el catálogo actual (seleccion vieja/obsoleta)
+        i++;
+        msg += `${i}. ${p.name} — ${p.price}\n`;
     });
     msg += `\nNombre: ${name}\n🚚 Para envío a consultar`;
     if (comment) msg += `\n💬 ${comment}`;

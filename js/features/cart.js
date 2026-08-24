@@ -109,6 +109,23 @@ function updateSendButtonState() {
     dom.sendWhatsappBtn.setAttribute("aria-disabled", String(!canSend));
 }
 
+let sendConfirmationTimer = null;
+
+/**
+ * Muestra "✓ Pedido enviado" en el botón por unos segundos. No deshabilita
+ * el botón ni toca el carrito — abrir WhatsApp no deja ningún otro rastro
+ * visible en la página de que la acción se ejecutó, y si el cliente cerró
+ * la pestaña de WhatsApp por error, el carrito sigue intacto para reintentar.
+ */
+function showSendConfirmation() {
+    if (!dom.sendWhatsappText) return;
+    clearTimeout(sendConfirmationTimer);
+    dom.sendWhatsappText.textContent = "✓ Pedido enviado";
+    sendConfirmationTimer = setTimeout(() => {
+        dom.sendWhatsappText.textContent = "Enviar pedido";
+    }, 2500);
+}
+
 /** Registra los listeners de "Limpiar carrito" y "Enviar pedido". */
 export function bindCartEvents() {
     dom.clearCartBtn.addEventListener("click", () => {
@@ -137,5 +154,6 @@ export function bindCartEvents() {
         }
 
         sendCartToWhatsapp(name, comment);
+        showSendConfirmation();
     });
 }

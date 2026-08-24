@@ -21,7 +21,7 @@ import { toggleProductSelection } from "../features/cart.js";
  */
 function createProductCard(p, isSelected) {
     const card = document.createElement("div");
-    card.className = `card${isSelected ? " selected" : ""}`;
+    card.className = `card card-enter${isSelected ? " selected" : ""}`;
     card.dataset.id = p.id;
     card.setAttribute("role", "button");
     card.setAttribute("tabindex", "0");
@@ -55,6 +55,15 @@ function createProductCard(p, isSelected) {
             toggleProductSelection(p.id);
         }
     });
+    // Saca la clase de entrada apenas termina de animar, para que ningún
+    // cambio posterior (seleccionar/deseleccionar) pueda volver a activarla.
+    card.addEventListener(
+        "animationend",
+        (e) => {
+            if (e.target === card && e.animationName === "scaleIn") card.classList.remove("card-enter");
+        },
+        { once: true }
+    );
     return card;
 }
 
