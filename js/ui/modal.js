@@ -6,7 +6,6 @@
  *   cart.js  -> importa openModal/closeModal (limpiar carrito, enviar por WhatsApp)
  * Segura por el mismo motivo que en ui/products.js: el uso real ocurre
  * dentro de handlers de eventos, no durante la evaluación del módulo.
- * Ver docs/ADR/0002.
  */
 import { state } from "../state/appState.js";
 import { dom, ICONS } from "../utils/dom.js";
@@ -37,8 +36,7 @@ function createCartRow(p) {
     removeBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         toggleProductSelection(p.id);
-        if (state.selected.size > 0) openModal();
-        else closeModal();
+        openModal(); // repinta con el copy correcto (con o sin items), nunca cierra solo
     });
     row.appendChild(removeBtn);
     return row;
@@ -77,14 +75,46 @@ function trapFocus(e) {
     }
 }
 
-/** Abre el modal del carrito (no hace nada si no hay productos seleccionados). */
+/** Copys del modal (header + botón enviar) según si hay productos
+ *  seleccionados. Única fuente de verdad: modal.js y cart.js leen de
+ *  acá en vez de decidir el texto cada uno por su lado. */
+const MODAL_COPY = {
+    withItems: {
+        title: "Tu pedido",
+        subtitle: "Verificá las piezas y cotizá por WhatsApp",
+        sendLabel: "Enviar pedido",
+        confirmLabel: "✓ Pedido enviado",
+    },
+    empty: {
+        title: "Consultá por WhatsApp",
+        subtitle: "Tu carrito está vacío — dejá tu nombre y contanos qué buscas",
+        sendLabel: "Enviar consulta",
+        confirmLabel: "✓ Consulta enviada",
+    },
+};
+
+/** Copy correspondiente al estado actual del carrito (con o sin selección). */
+export function getModalCopy() {
+    return state.selected.size === 0 ? MODAL_COPY.empty : MODAL_COPY.withItems;
+}
+
+/** Abre el modal del carrito. Sin selección, funciona como consulta
+ *  general (sin lista de productos) — el nombre igual se pide siempre.
+ *  Si ya estaba abierto (ej. lo volvió a llamar el botón "quitar" de una
+ *  fila para repintar), NO vuelve a capturar el foco ni a saltar al botón
+ *  cerrar — eso solo debe pasar una vez, en la transición cerrado→abierto. */
 export function openModal() {
-    if (state.selected.size === 0) return;
-    lastFocusedElement = document.activeElement;
+    const wasClosed = dom.modal.classList.contains("hidden");
+    if (wasClosed) lastFocusedElement = document.activeElement;
+
+    const copy = getModalCopy();
+    dom.modalTitle.textContent = copy.title;
+    dom.modalSubtitle.textContent = copy.subtitle;
+    dom.sendWhatsappText.textContent = copy.sendLabel;
     renderCartItems();
     dom.modal.classList.remove("hidden");
     dom.modal.addEventListener("keydown", trapFocus);
-    dom.closeModalBtn.focus();
+    if (wasClosed) dom.closeModalBtn.focus();
 }
 
 /** Cierra el modal del carrito y devuelve el foco a donde estaba antes. */

@@ -24,6 +24,12 @@ export const state = {
     currentSubcat: "todos",
     /** @type {string} Texto de búsqueda actual. */
     searchQuery: "",
+    /** @type {number} Página actual del catálogo (1-indexed). */
+    currentPage: 1,
+    /** @type {number} Cantidad de productos por página. Fijo por ahora. */
+    pageSize: 20,
+    /** @type {string} Orden activo: "default" | "name-asc" | "name-desc" | "price-asc" | "price-desc". */
+    sortBy: "default",
 };
 
 /** Tiempo de vida del caché de productos en minutos (30 min por defecto) */

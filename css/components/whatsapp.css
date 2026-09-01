@@ -1,16 +1,42 @@
 /**
  * whatsapp.css — Botón flotante de WhatsApp.
+ *
+ * Por defecto es un círculo (solo ícono) en todas las resoluciones —
+ * en mobile no hay "hover" real, así que ahí se queda siempre así.
+ * Solo se expande mostrando el texto cuando el dispositivo SÍ tiene
+ * hover de verdad (mouse/trackpad), vía `@media (hover: hover)`.
+ * Ojo: eso es distinto de `min-width` — una tablet ancha puede seguir
+ * siendo táctil, así que medir el ancho de pantalla no alcanza acá.
+ *
+ * Sin badge de contador: el botón es un CTA fijo ("hablá con nosotros"),
+ * siempre abre el modal (con o sin selección) — el estado del carrito
+ * ya lo muestra el badge del header (.cart-badge), no hace falta
+ * repetirlo acá también.
  */
 .whatsapp-float {
   position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 40;
   background: var(--primary); color: white; font-weight: 700;
-  padding: 0.75rem 1.25rem; border-radius: 999px;
-  display: flex; align-items: center; gap: 0.5rem;
+  width: 46px; height: 46px; padding: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; gap: 0;
+  overflow: hidden; white-space: nowrap;
   box-shadow: 0 10px 30px rgba(var(--primary-rgb),0.4);
-  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease,
+              width 0.25s ease, border-radius 0.25s ease, padding 0.25s ease, gap 0.25s ease;
 }
 .whatsapp-float:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 14px 34px rgba(var(--primary-rgb),0.45); }
-.whatsapp-count {
-  background: white; color: var(--primary); font-size: 0.75rem; font-weight: 700;
-  border-radius: 999px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+
+#whatsappFloatText {
+  display: inline-block; max-width: 0; opacity: 0;
+  transition: max-width 0.25s ease, opacity 0.2s ease;
+}
+
+@media (hover: hover) {
+  .whatsapp-float:hover,
+  .whatsapp-float:focus-visible {
+    width: auto; height: auto; min-height: 46px; border-radius: 999px; padding: 0.75rem 1.25rem; gap: 0.5rem;
+  }
+  .whatsapp-float:hover #whatsappFloatText,
+  .whatsapp-float:focus-visible #whatsappFloatText {
+    max-width: 220px; opacity: 1;
+  }
 }

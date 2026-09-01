@@ -96,6 +96,7 @@ function createFilterButton(value, label, className, isActive, isSub = false) {
             state.currentSubcat = "todos";
             buildSubcategoryFilters();
         }
+        state.currentPage = 1; // nuevo filtro => volvemos a la primera página
         renderProducts();
     });
     return btn;

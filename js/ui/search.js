@@ -16,6 +16,7 @@ export function bindSearchEvents() {
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
             state.searchQuery = dom.searchInput.value.trim();
+            state.currentPage = 1; // nueva búsqueda => volvemos a la primera página
             renderProducts();
         }, 150);
     });
@@ -24,6 +25,7 @@ export function bindSearchEvents() {
         dom.clearSearchBtn.addEventListener("click", () => {
             dom.searchInput.value = "";
             state.searchQuery = "";
+            state.currentPage = 1;
             renderProducts();
             dom.searchInput.focus();
         });

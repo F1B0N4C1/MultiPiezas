@@ -10,6 +10,8 @@ import { buildCategoryFilters } from "./ui/filters.js";
 import { renderProducts, renderSkeleton } from "./ui/products.js";
 import { bindModalEvents } from "./ui/modal.js";
 import { bindSearchEvents } from "./ui/search.js";
+import { bindSortEvents } from "./ui/sort.js";
+import { bindPaginationEvents } from "./ui/pagination.js";
 import { updateCartBadges, bindCartEvents } from "./features/cart.js";
 import { bindWhatsappFloatEvents } from "./features/whatsapp.js";
 import { generateSchema, injectSchema } from "./utils/schema.js";
@@ -19,6 +21,8 @@ import { dom } from "./utils/dom.js";
 /** Registra todos los listeners de la aplicación. */
 function bindAllEvents() {
     bindSearchEvents();
+    bindSortEvents();
+    bindPaginationEvents();
     bindModalEvents();
     bindCartEvents();
     bindWhatsappFloatEvents();

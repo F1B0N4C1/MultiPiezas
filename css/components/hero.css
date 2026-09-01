@@ -7,26 +7,39 @@
   background-size: cover;
   background-position: center;
 }
-.hero .container { padding-top: 5rem; padding-bottom: 5rem; }
-@media (min-width: 640px) { .hero .container { padding-top: 7rem; padding-bottom: 7rem; } }
+.hero .container { padding-top: 4rem; padding-bottom: 4rem; }
+@media (min-width: 640px) { .hero .container { padding-top: 5.6rem; padding-bottom: 5.6rem; } }
 .hero-content { max-width: 42rem; }
+
+/* Badge "ENVÍOS A TODO EL PAÍS": mismo verde translucido que .pill-sub.active
+   en catalog.css, para que ambos "acentos verdes" del sitio se sientan
+   consistentes. */
 .badge-pill {
   display: inline-flex; align-items: center; gap: 0.5rem;
-  background: rgba(var(--primary-rgb),0.15); border: 1px solid rgba(var(--primary-rgb),0.4);
-  color: #86efac; font-size: 0.75rem; font-weight: 600;
-  padding: 0.25rem 0.75rem; border-radius: 999px; margin-bottom: 1.25rem;
-  animation: slideInDown 0.35s ease-out;
+  background: rgba(var(--primary-rgb), 0.12);
+  border: 1px solid rgba(var(--primary-rgb), 0.4);
+  color: #86efac;
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 0.4rem 0.9rem; border-radius: 999px;
+  margin-bottom: 1.25rem;
 }
-.pulse-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; animation: pulse 2s infinite; }
-.hero h1 { font-size: 2.25rem; font-weight: 700; line-height: 1.15; animation: fadeIn 0.4s ease-out; }
-.hero h1 span { color: var(--brand); }
-@media (min-width: 640px) { .hero h1 { font-size: 3.75rem; } }
-.hero p { color: #d4d4d8; margin-top: 1.25rem; font-size: 1.125rem; max-width: 36rem; animation: fadeIn 0.5s ease-out; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+.pulse-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--primary);
+  animation: pulse 2s ease-in-out infinite; /* @keyframes pulse vive en animations.css */
+}
 
-.btn { font-weight: 600; padding: 0.75rem 1.5rem; border-radius: 8px; transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease; }
+/* Botones de acción del hero. .btn/.btn-secondary se reusan también en el
+   botón "Limpiar búsqueda" del catálogo (catalog.css), por eso viven acá
+   como clase genérica y no algo específico de esta sección. */
+.hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0.85rem 1.75rem; border-radius: 999px;
+  font-weight: 700; font-size: 0.9375rem;
+  transition: background 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+}
 .btn:active { transform: scale(0.97); }
-.btn-primary { background: var(--primary); color: white; box-shadow: 0 10px 25px rgba(var(--primary-rgb),0.3); }
-.btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 14px 30px rgba(var(--primary-rgb),0.35); }
-.btn-secondary { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); }
-.btn-secondary:hover { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); color: var(--text); }
+.btn-secondary:hover { background: rgba(255,255,255,0.1); }

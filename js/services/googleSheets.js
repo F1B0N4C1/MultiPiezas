@@ -17,6 +17,15 @@ async function withRetry(fn, maxAttempts = 3, baseDelay = 1000) {
             return await fn();
         } catch (e) {
             lastError = e;
+
+            // Si era el último intento, no tiene sentido calcular ni esperar
+            // un delay de backoff: no habrá un intento siguiente que lo
+            // aproveche. Salimos del loop y lanzamos el error ya mismo.
+            if (attempt === maxAttempts) {
+                console.warn(`⚠️ Intento ${attempt} de ${maxAttempts} falló. Sin más reintentos.`);
+                break;
+            }
+
             const delay = baseDelay * Math.pow(2, attempt - 1);
             console.warn(`⚠️ Intento ${attempt} de ${maxAttempts} falló. Reintentando en ${delay}s...`);
             await new Promise((resolve) => setTimeout(resolve, delay));
@@ -78,7 +87,6 @@ function parseSheetRows(rows) {
  */
 function showSheetError(msg) {
     hideSheetError();
-    const container = document.querySelector(".container");
     const div = document.createElement("div");
     div.id = "sheet-error";
     div.style.cssText =
@@ -93,14 +101,38 @@ function showSheetError(msg) {
             </code>
         </p>
     `;
-    if (dom.grid && dom.grid.parentNode) dom.grid.parentNode.insertBefore(div, dom.grid);
-    else container.appendChild(div);
+    // dom.grid siempre existe (está en el HTML estático), así que este es
+    // el único camino real. Antes había un fallback a document.querySelector(".container")
+    // que apuntaba al header por error y nunca se ejecutaba — código muerto, se saca.
+    dom.grid.parentNode.insertBefore(div, dom.grid);
 }
 
 /** Elimina el bloque de error de Sheets si está presente. */
 function hideSheetError() {
     const err = document.getElementById("sheet-error");
     if (err) err.remove();
+}
+
+/**
+ * Muestra un aviso visible (no bloqueante) de que el catálogo mostrado
+ * son datos vencidos de localStorage, no la versión actual de Sheets
+ * (modo offline degradado: el fetch falló después de todos los reintentos).
+ */
+function showStaleDataBanner() {
+    hideStaleDataBanner();
+    const div = document.createElement("div");
+    div.id = "stale-data-banner";
+    div.style.cssText =
+        "background:#2a1f0a; border:1px solid #f59e0b; color:#fcd34d; padding:0.875rem 1.25rem; border-radius:8px; margin-bottom:1.5rem; text-align:center; font-size:0.875rem;";
+    div.textContent =
+        "\u26a0\ufe0f No pudimos actualizar el cat\u00e1logo en este momento. Est\u00e1s viendo datos guardados que podr\u00edan no ser los m\u00e1s recientes.";
+    dom.grid.parentNode.insertBefore(div, dom.grid);
+}
+
+/** Elimina el aviso de datos vencidos si está presente. */
+function hideStaleDataBanner() {
+    const banner = document.getElementById("stale-data-banner");
+    if (banner) banner.remove();
 }
 
 /**
@@ -121,6 +153,7 @@ export async function loadProductsFromSheet() {
         if (cacheOk) {
             console.log("✅ Usando productos en caché de localStorage");
             hideSheetError();
+            hideStaleDataBanner();
             return;
         }
 
@@ -155,6 +188,7 @@ export async function loadProductsFromSheet() {
                         console.warn("🟡 Usando productos expirados de localStorage (modo offline degradado)");
                         // main.js llamará a renderProducts() después
                         hideSheetError();
+                        showStaleDataBanner();
                         return;
                     }
                 } catch (e) {
@@ -174,6 +208,7 @@ export async function loadProductsFromSheet() {
             saveToLocalStorage();
             console.log(`✅ ${state.products.length} productos cargados desde Google Sheets ("${sheetName}")`);
             hideSheetError();
+            hideStaleDataBanner();
         } else {
             // Hoja vacía: incluso en modo offline, avisar
             dom.grid.innerHTML = "";

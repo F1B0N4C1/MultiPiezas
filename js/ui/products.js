@@ -10,7 +10,7 @@
  */
 import { state } from "../state/appState.js";
 import { dom, ICONS } from "../utils/dom.js";
-import { normalizeText } from "../utils/format.js";
+import { normalizeText, parsePrice } from "../utils/format.js";
 import { toggleProductSelection } from "../features/cart.js";
 
 /**
@@ -67,6 +67,34 @@ function createProductCard(p, isSelected) {
     return card;
 }
 
+/** Comparadores disponibles para el selector de orden (ver #sortSelect). */
+const SORTERS = {
+    "name-asc": (a, b) => a.name.localeCompare(b.name, "es"),
+    "name-desc": (a, b) => b.name.localeCompare(a.name, "es"),
+    "price-asc": (a, b) => parsePrice(a.price) - parsePrice(b.price),
+    "price-desc": (a, b) => parsePrice(b.price) - parsePrice(a.price),
+};
+
+/**
+ * Actualiza el indicador "Página X de Y" y habilita/deshabilita los
+ * botones prev/next. Oculta el bloque entero si todo entra en una página
+ * (no tiene sentido mostrar paginación para 1 sola página).
+ * @param {number} totalItems - cantidad de productos tras filtrar/ordenar
+ */
+function updatePaginationControls(totalItems) {
+    const totalPages = Math.max(1, Math.ceil(totalItems / state.pageSize));
+
+    if (totalPages <= 1) {
+        dom.pagination.classList.add("hidden");
+        return;
+    }
+
+    dom.pagination.classList.remove("hidden");
+    dom.pageIndicator.textContent = `Página ${state.currentPage} de ${totalPages}`;
+    dom.prevPageBtn.disabled = state.currentPage <= 1;
+    dom.nextPageBtn.disabled = state.currentPage >= totalPages;
+}
+
 /**
  * Filtra los productos según categoría, subcategoría y búsqueda activas,
  * y vuelve a pintar la grilla del catálogo.
@@ -95,17 +123,33 @@ export function renderProducts() {
     if (filtered.length === 0) {
         dom.noResults.classList.remove("hidden");
         dom.grid.style.display = "none";
+        dom.pagination.classList.add("hidden");
         return;
     }
 
     dom.noResults.classList.add("hidden");
     dom.grid.style.display = "";
 
+    // Orden (antes de paginar: hay que ordenar el conjunto completo
+    // filtrado, no solo la página visible).
+    if (SORTERS[state.sortBy]) {
+        filtered.sort(SORTERS[state.sortBy]);
+    }
+
+    // Paginación: se corta DESPUÉS de ordenar. Clámpeo currentPage por las
+    // dudas (ej. un filtro dejó menos páginas de las que había antes) —
+    // los resets "a propósito" a página 1 viven en filters.js/search.js/sort.js,
+    // esto es solo una red de seguridad para no quedar en una página vacía.
+    const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+    if (state.currentPage > totalPages) state.currentPage = totalPages;
+    const start = (state.currentPage - 1) * state.pageSize;
+    const pageItems = filtered.slice(start, start + state.pageSize);
+
     // 1. LIMPIAR skeleton cards (solo aplica en el primer render)
     dom.grid.querySelectorAll(".skeleton-card").forEach((card) => card.remove());
 
-    // IDs de productos que deberían estar visibles
-    const targetIds = new Set(filtered.map((p) => p.id));
+    // IDs de productos que deberían estar visibles (solo los de esta página)
+    const targetIds = new Set(pageItems.map((p) => p.id));
     
     // IDs de tarjetas reales que ya existen en el DOM (sin contar skeletons)
     const currentCards = new Map();
@@ -121,18 +165,24 @@ export function renderProducts() {
         }
     });
 
-    // 3. Actualizar tarjetas existentes (estado de selección)
-    currentCards.forEach((card, id) => {
-        if (targetIds.has(id)) {
-            const isSelected = state.selected.has(id);
+    // 3 y 4 combinados: recorremos pageItems en el ORDEN FINAL deseado.
+    // appendChild sobre un nodo que ya está en el DOM lo MUEVE a esa posición
+    // en vez de duplicarlo — así, aunque una tarjeta ya existiera de un
+    // render anterior, el grid termina en el orden correcto del sort actual
+    // sin tener que recrear tarjetas que no cambiaron. Antes del selector de
+    // orden esto no hacía falta (un filtro nunca reordenaba lo visible),
+    // pero ahora sí: sin este paso, las tarjetas que sobreviven a un cambio
+    // de orden se quedan en su posición vieja.
+    pageItems.forEach((p, index) => {
+        let card = currentCards.get(p.id);
+        if (card) {
+            const isSelected = state.selected.has(p.id);
             const wasSelected = card.classList.contains("selected");
-            
+
             if (isSelected !== wasSelected) {
                 card.classList.toggle("selected", isSelected);
                 card.setAttribute("aria-pressed", String(isSelected));
-                
-                // Actualizar check y status SIN redibujado innecesario
-                // Usar replaceChildren en lugar de innerHTML para evitar el efecto de recarga
+
                 const checkDot = card.querySelector(".check-dot");
                 if (isSelected) {
                     checkDot.replaceChildren();
@@ -140,21 +190,26 @@ export function renderProducts() {
                 } else {
                     checkDot.textContent = "";
                 }
-                
+
                 const status = card.querySelector(".status");
                 status.textContent = isSelected ? "Seleccionado ✓" : "Tocar para agregar";
             }
+        } else {
+            card = createProductCard(p, state.selected.has(p.id));
+        }
+        // Solo reposicionar si no está ya en el lugar que le corresponde:
+        // appendChild sobre un nodo ya presente en el DOM lo saca y lo
+        // reinserta, lo cual, si ese nodo tenía el foco de teclado (ej. la
+        // card recién clickeada para seleccionar/deseleccionar), dispara un
+        // salto de scroll no deseado. Si el orden no cambió (caso común:
+        // simple selección, sin tocar el selector de orden), no tocamos el
+        // nodo y el foco/scroll quedan intactos.
+        if (dom.grid.children[index] !== card) {
+            dom.grid.appendChild(card);
         }
     });
 
-    // 4. Agregar tarjetas nuevas que no existen
-    const fragment = document.createDocumentFragment();
-    filtered.forEach((p) => {
-        if (!currentCards.has(p.id)) {
-            fragment.appendChild(createProductCard(p, state.selected.has(p.id)));
-        }
-    });
-    dom.grid.appendChild(fragment);
+    updatePaginationControls(filtered.length);
 }
 
 /**

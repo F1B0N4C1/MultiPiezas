@@ -10,7 +10,7 @@
 import { state } from "../state/appState.js";
 import { dom } from "../utils/dom.js";
 import { renderProducts } from "../ui/products.js";
-import { closeModal } from "../ui/modal.js";
+import { closeModal, getModalCopy } from "../ui/modal.js";
 import { sendCartToWhatsapp } from "./whatsapp.js";
 import { saveToLocalStorage } from "../state/appState.js";
 
@@ -44,9 +44,11 @@ function clearSelection() {
 }
 
 /**
- * Actualiza el badge del header y el contador flotante de WhatsApp
- * según la cantidad de productos seleccionados.
- * 
+ * Actualiza el badge del header según la cantidad de productos
+ * seleccionados. El botón flotante de WhatsApp ya no replica este
+ * contador (ver whatsapp.css) — esta es la única fuente de verdad
+ * visual de "cuántos items hay seleccionados".
+ *
  * OPTIMIZACIÓN: Solo actualiza el DOM si la visibilidad cambió,
  * evitando parpadeos innecesarios.
  */
@@ -55,24 +57,13 @@ export function updateCartBadges() {
     const shouldShow = count > 0;
     const isVisible = !dom.cartBadge.classList.contains("hidden");
 
-    // Solo actualizar si el estado de visibilidad cambió
     if (shouldShow && !isVisible) {
-        // Mostrar badge
         dom.cartBadge.textContent = count;
         dom.cartBadge.classList.remove("hidden");
-        dom.whatsappFloatCount.textContent = count;
-        dom.whatsappFloatCount.classList.remove("hidden");
-        dom.whatsappFloatText.textContent = `Enviar ${count} ${count === 1 ? "item" : "items"}`;
     } else if (!shouldShow && isVisible) {
-        // Ocultar badge
         dom.cartBadge.classList.add("hidden");
-        dom.whatsappFloatCount.classList.add("hidden");
-        dom.whatsappFloatText.textContent = "Consultar por WhatsApp";
     } else if (shouldShow && isVisible) {
-        // Badge visible y debe seguir visible: actualizar número (sin remover clase)
         dom.cartBadge.textContent = count;
-        dom.whatsappFloatCount.textContent = count;
-        dom.whatsappFloatText.textContent = `Enviar ${count} ${count === 1 ? "item" : "items"}`;
     }
 }
 
@@ -98,13 +89,12 @@ function updateNameFieldVisuals() {
 }
 
 /**
- * Habilita "Enviar pedido" solo si hay productos seleccionados Y el
- * nombre es válido. Se llama tanto al tipear el nombre como al cambiar
- * la selección de productos (vía notifySelectionChanged), para que
- * ambos caminos mantengan el botón sincronizado.
+ * Habilita "Enviar" solo si el nombre es válido. Ya no exige que haya
+ * productos seleccionados: el modal también sirve como consulta
+ * general (ver whatsapp.js), y ahí el único dato obligatorio es el nombre.
  */
 function updateSendButtonState() {
-    const canSend = state.selected.size > 0 && isValidName(dom.clientNameInput.value);
+    const canSend = isValidName(dom.clientNameInput.value);
     dom.sendWhatsappBtn.disabled = !canSend;
     dom.sendWhatsappBtn.setAttribute("aria-disabled", String(!canSend));
 }
@@ -112,17 +102,20 @@ function updateSendButtonState() {
 let sendConfirmationTimer = null;
 
 /**
- * Muestra "✓ Pedido enviado" en el botón por unos segundos. No deshabilita
- * el botón ni toca el carrito — abrir WhatsApp no deja ningún otro rastro
- * visible en la página de que la acción se ejecutó, y si el cliente cerró
- * la pestaña de WhatsApp por error, el carrito sigue intacto para reintentar.
+ * Muestra la confirmación en el botón por unos segundos ("✓ Pedido enviado"
+ * o "✓ Consulta enviada", según corresponda — ver getModalCopy en modal.js).
+ * No deshabilita el botón ni toca el carrito — abrir WhatsApp no deja ningún
+ * otro rastro visible en la página de que la acción se ejecutó, y si el
+ * cliente cerró la pestaña de WhatsApp por error, el carrito sigue intacto
+ * para reintentar.
  */
 function showSendConfirmation() {
     if (!dom.sendWhatsappText) return;
+    const copy = getModalCopy();
     clearTimeout(sendConfirmationTimer);
-    dom.sendWhatsappText.textContent = "✓ Pedido enviado";
+    dom.sendWhatsappText.textContent = copy.confirmLabel;
     sendConfirmationTimer = setTimeout(() => {
-        dom.sendWhatsappText.textContent = "Enviar pedido";
+        dom.sendWhatsappText.textContent = copy.sendLabel;
     }, 2500);
 }
 
@@ -140,8 +133,6 @@ export function bindCartEvents() {
     });
 
     dom.sendWhatsappBtn.addEventListener("click", () => {
-        if (state.selected.size === 0) return;
-
         const name = dom.clientNameInput.value.trim();
         const comment = dom.clientCommentInput.value.trim();
 

@@ -20,11 +20,6 @@
      y evitar repetir "37,211,102" hardcodeado en hero.css/catalog.css/modal.css. */
   --primary-rgb: 37, 211, 102;
   --destructive: #dc2626;
-  /* Rojo de marca (ícono/logo, header, footer, hero). Mismo valor hex que
-     --destructive hoy, pero es un token aparte a propósito: la marca no
-     debería depender de la semántica de "peligro/eliminar". Si el rojo de
-     error cambia en el futuro, el logo no se mueve con él (y viceversa). */
-  --brand: #dc2626;
 
   --blue: #2563eb;
   --amber: #f59e0b;

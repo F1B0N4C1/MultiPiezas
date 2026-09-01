@@ -7,17 +7,17 @@
   backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(255,255,255,0.1);
 }
-.site-header .container { display: flex; align-items: center; justify-content: space-between; padding-top: 1rem; padding-bottom: 1rem; }
-.brand { display: flex; align-items: center; gap: 0.75rem; transition: opacity 0.2s ease; }
+.site-header .container { display: flex; align-items: center; justify-content: space-between; height: 72px; padding-top: 0; padding-bottom: 0; overflow: visible; }
+.brand { display: flex; align-items: center; transition: opacity 0.2s ease; }
 .brand:hover { opacity: 0.85; }
-.brand-icon {
-  width: 40px; height: 40px; border-radius: 8px; background: var(--brand);
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.brand-name { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; display: block; }
-.brand-name span { color: var(--brand); }
-.brand p { font-size: 0.75rem; color: var(--text-muted); margin-top: -2px; }
-@media (min-width: 640px) { .brand-name { font-size: 1.25rem; } }
+/* Escala de forma fluida con el ancho de pantalla, en vez de saltar de
+   golpe en un breakpoint fijo. clamp(piso, valor preferido, techo):
+   - Piso: 40px (no baja de ahí en celulares chicos)
+   - Techo: 120px (nunca crece más, sin importar cuán ancha sea la pantalla)
+   - El valor del medio (6px + 9.5vw) es una recta calculada para tocar
+     ~40px cerca de 360px de ancho (celular típico) y llegar a 120px cerca
+     de 1200px (laptop chica) — entre esos dos puntos, crece gradual. */
+.brand-logo { height: clamp(40px, 6px + 9.5vw, 120px); width: auto; max-width: 55vw; display: block; }
 
 .cart-btn {
   position: relative;

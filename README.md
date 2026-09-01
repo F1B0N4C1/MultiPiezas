@@ -36,6 +36,11 @@ Cliente (navegador) ← HTML + CSS + JS vanilla
 MultiPiezas/
 ├── index.html                      Página principal (estructura HTML)
 │
+├── assets/
+│   └── logo-multipiezas.svg        Logo del sitio (header)
+│
+├── favicon.png                     Favicon (fallback PNG junto a favicon.svg)
+│
 ├── css/                            Estilos (modular)
 │   ├── variables.css               Variables de color, tipografía, etc.
 │   ├── base.css                    Estilos base (reset, body, etc.)
@@ -46,6 +51,7 @@ MultiPiezas/
 │       ├── hero.css                Sección hero
 │       ├── catalog.css             Sección de catálogo
 │       ├── cards.css               Tarjetas de productos
+│       ├── pagination.css          Controles anterior/siguiente del catálogo
 │       ├── steps.css               Sección "Cómo funciona"
 │       ├── modal.css               Modal de carrito
 │       ├── footer.css              Pie de página
@@ -55,7 +61,7 @@ MultiPiezas/
 │   ├── main.js                     Punto de entrada (carga Sheets, inicia UI)
 │   │
 │   ├── config/
-│   │   └── config.js               Constantes: SHEET_ID, API_KEY, WHATSAPP_NUMBER
+│   │   └── config.js               Constantes: SHEET_ID, API_KEY, WHATSAPP_NUMBER, SHEET_TAB
 │   │
 │   ├── services/
 │   │   └── googleSheets.js         Fetch productos desde Google Sheets API
@@ -71,11 +77,14 @@ MultiPiezas/
 │   │   ├── products.js             Renderizado de grilla de catálogo
 │   │   ├── filters.js              Filtros por categoría y subcategoría
 │   │   ├── search.js               Búsqueda de productos
+│   │   ├── sort.js                 Selector de orden (nombre/precio)
+│   │   ├── pagination.js           Controles anterior/siguiente del catálogo
 │   │   └── modal.js                Modal de resumen del pedido
 │   │
 │   └── utils/
 │       ├── dom.js                  Selectores y referencias al DOM
-│       ├── format.js               Normalización de texto
+│       ├── format.js               Normalización de texto y precios
+│       ├── schema.js               Generador de JSON-LD (SEO)
 │       └── helpers.js              Funciones utilitarias
 │
 ├── manifest.json                   Configuración PWA (instalable en móvil)
@@ -127,7 +136,14 @@ npx http-server -p 8080
 
 ## 🔧 Configuración
 
-Todas las constantes del proyecto (`SHEET_ID`, `GOOGLE_API_KEY`, `WHATSAPP_NUMBER`) viven directamente en `js/config/config.js`. El proyecto es 100% estático, sin build step, así que no hay variables de entorno: se edita ese archivo directamente.
+Todas las constantes del proyecto (`SHEET_ID`, `GOOGLE_API_KEY`, `WHATSAPP_NUMBER`, `SHEET_TAB`) viven directamente en `js/config/config.js`. El proyecto es 100% estático, sin build step, así que no hay variables de entorno: se edita ese archivo directamente.
+
+| Constante | Qué es | Valor por defecto si falta |
+|---|---|---|
+| `SHEET_ID` | ID del Google Sheet (de la URL) | Requerido, sin fallback |
+| `GOOGLE_API_KEY` | API key de Google Cloud (Sheets API v4) | Requerido, sin fallback |
+| `WHATSAPP_NUMBER` | Número de WhatsApp del negocio, sin símbolos | Requerido, sin fallback |
+| `SHEET_TAB` | Nombre de la pestaña del Sheet a leer | `"InventarioMP"` si se omite |
 
 **Protección de la API Key:** está restringida por HTTP referrer en Google Cloud Console (solo acepta pedidos desde `multipiezas.netlify.app` y los orígenes de desarrollo local autorizados). Esa restricción es la protección real — no depende de ocultar el valor en el código.
 
@@ -152,7 +168,7 @@ Los productos viven en **Google Sheets**: https://docs.google.com/spreadsheets/d
 
 **Notas:**
 - Agregar una fila nueva = aparece automáticamente en el catálogo
-- Editar una celda = cambios visibles en ~5 minutos (con refresh)
+- Editar una celda = cambios visibles en ~30 minutos (caché local) o al instante si borrás el localStorage / abrís en modo incógnito
 - Borrar una fila = producto desaparece del catálogo
 - Las imágenes deben ser URLs públicas (ImageKit, imgur, etc.)
 
@@ -257,7 +273,7 @@ git push origin main
 - **Modularidad:** Cada carpeta en `js/` tiene responsabilidad única
 - **Sin build:** No necesita webpack, Vite, etc. Corre tal cual en el navegador
 - **Estado:** `appState.js` es la fuente única de verdad (productos, filtros, selección)
-- **Circular imports:** Documentados en `ADR/0002` (seguros porque se resuelven en runtime)
+- **Circular imports:** los módulos con dependencia circular intencional (`ui/products.js` ↔ `features/cart.js`, `ui/modal.js` ↔ `features/cart.js`) documentan la justificación directamente en su propio encabezado de archivo (son seguras porque se resuelven en runtime, no durante la evaluación inicial de los módulos)
 
 ---
 
