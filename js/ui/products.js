@@ -8,10 +8,203 @@
  * de evaluar el módulo: ambas se invocan más tarde, dentro de handlers de
  * eventos, cuando el grafo de módulos ya terminó de cargar.
  */
-import { state } from "../state/appState.js";
+import { state, saveToLocalStorage } from "../state/appState.js";
 import { dom, ICONS } from "../utils/dom.js";
-import { normalizeText, parsePrice } from "../utils/format.js";
+import { normalizeText, formatBs } from "../utils/format.js";
+import { cheapestPrice, getActiveTier } from "../utils/pricing.js";
 import { toggleProductSelection } from "../features/cart.js";
+
+/* ---------- Selector de calidad/precio (dropdown en portal compartido) ---------- */
+
+/** Id del producto cuyo dropdown de precio está abierto, o null si ninguno. */
+let openPriceProductId = null;
+
+/** Cierra el dropdown de precio abierto (si hay alguno). */
+function closePriceDropdown() {
+    openPriceProductId = null;
+    dom.priceDropdownPortal.classList.add("hidden");
+    dom.grid.querySelectorAll('.price-toggle[aria-expanded="true"]').forEach((btn) => {
+        btn.setAttribute("aria-expanded", "false");
+    });
+}
+
+/**
+ * Ubica el portal justo debajo del botón que lo abrió, usando coordenadas
+ * de viewport (position: fixed). Se recalcula cada vez que se abre porque
+ * el usuario pudo haber scrolleado entre una apertura y otra.
+ * @param {HTMLElement} toggle
+ */
+function positionPriceDropdown(toggle) {
+    const rect = toggle.getBoundingClientRect();
+    const dd = dom.priceDropdownPortal;
+    const minWidth = Math.max(rect.width, 190);
+    dd.style.minWidth = `${minWidth}px`;
+    // Clamp horizontal: que no se salga por la derecha del viewport.
+    const left = Math.min(rect.left, window.innerWidth - minWidth - 8);
+    dd.style.left = `${Math.max(8, left)}px`;
+    dd.style.top = `${rect.bottom + 6}px`;
+}
+
+/**
+ * Actualiza el texto/estructura del botón toggle de una card según el
+ * tier activo actual (elegido por el usuario, o el más barato por defecto).
+ * @param {HTMLButtonElement} toggle
+ * @param {object} p
+ */
+function renderPriceToggleLabel(toggle, p) {
+    const tier = getActiveTier(p);
+    const hasChosen = state.selectedTier.has(p.id);
+
+    toggle.innerHTML = "";
+
+    // Agrupamos prefijo/tier + monto en un solo hijo flex ("info") para que
+    // el toggle pueda usar justify-content:space-between con exactamente 2
+    // bloques (info | chevron) en vez de repartir el espacio entre 3 spans
+    // sueltos, que quedaría desparejo.
+    const info = document.createElement("span");
+    info.className = "price-toggle-info";
+
+    if (!hasChosen) {
+        const prefix = document.createElement("span");
+        prefix.className = "price-toggle-prefix";
+        prefix.textContent = "Desde";
+        info.appendChild(prefix);
+    } else {
+        const label = document.createElement("span");
+        label.className = "price-toggle-tierlabel";
+        label.textContent = tier.label;
+        info.appendChild(label);
+    }
+
+    const amount = document.createElement("span");
+    amount.className = "price-toggle-amount";
+    amount.textContent = tier ? formatBs(tier.amount) : "Consultar";
+    info.appendChild(amount);
+
+    toggle.appendChild(info);
+
+    if (p.prices.length > 1) {
+        const chevron = document.createElement("span");
+        chevron.className = "price-toggle-chevron";
+        chevron.innerHTML = ICONS.chevronDown.tag;
+        toggle.appendChild(chevron);
+    }
+}
+
+/** Pinta las opciones del dropdown (portal) para el producto dado. */
+function renderPriceDropdown(p, toggle) {
+    const dd = dom.priceDropdownPortal;
+    dd.innerHTML = "";
+    const chosenKey = state.selectedTier.get(p.id);
+
+    [...p.prices]
+        .sort((a, b) => b.amount - a.amount) // más caro (mejor calidad) arriba
+        .forEach((tier) => {
+            const opt = document.createElement("button");
+            opt.type = "button";
+            opt.className = `price-option${tier.key === chosenKey ? " active" : ""}`;
+            opt.setAttribute("role", "option");
+
+            const dot = document.createElement("span");
+            dot.className = "price-dot";
+            dot.style.background = tier.color;
+            opt.appendChild(dot);
+
+            const label = document.createElement("span");
+            label.className = "price-option-label";
+            label.textContent = tier.label;
+            opt.appendChild(label);
+
+            const amount = document.createElement("span");
+            amount.className = "price-option-amount";
+            amount.textContent = formatBs(tier.amount);
+            opt.appendChild(amount);
+
+            opt.addEventListener("click", (e) => {
+                e.stopPropagation(); // no propagar al click de la card (selección)
+                state.selectedTier.set(p.id, tier.key);
+                saveToLocalStorage();
+                renderPriceToggleLabel(toggle, p);
+                closePriceDropdown();
+            });
+
+            dd.appendChild(opt);
+        });
+
+    positionPriceDropdown(toggle);
+    dd.classList.remove("hidden");
+}
+
+/** Abre (o cierra, si ya estaba abierto para este producto) el dropdown. */
+function togglePriceDropdown(p, toggle) {
+    const alreadyOpenForThis = openPriceProductId === p.id;
+    closePriceDropdown();
+    if (alreadyOpenForThis) return;
+
+    openPriceProductId = p.id;
+    toggle.setAttribute("aria-expanded", "true");
+    renderPriceDropdown(p, toggle);
+}
+
+// Cierra el dropdown ante click afuera, scroll de la página o Escape.
+// Se registra una única vez al cargar el módulo (hay un solo portal).
+document.addEventListener("click", (e) => {
+    if (openPriceProductId !== null && !dom.priceDropdownPortal.contains(e.target)) {
+        closePriceDropdown();
+    }
+});
+window.addEventListener(
+    "scroll",
+    () => {
+        if (openPriceProductId !== null) closePriceDropdown();
+    },
+    { passive: true, capture: true }
+);
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && openPriceProductId !== null) closePriceDropdown();
+});
+
+/**
+ * Crea el selector de precio de una card: botón "Desde $X" que, si el
+ * producto tiene más de una calidad cargada, abre un dropdown para elegir.
+ * Con 0 o 1 precio cargado no tiene sentido un selector interactivo (mismo
+ * criterio que ya usamos para categorías/subcategorías con ≤1 opción).
+ * @param {object} p
+ * @returns {HTMLDivElement}
+ */
+function createPriceSelect(p) {
+    const wrap = document.createElement("div");
+    wrap.className = "price-select";
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "price-toggle";
+    toggle.setAttribute("aria-haspopup", "listbox");
+    toggle.setAttribute("aria-expanded", "false");
+
+    if (p.prices.length === 0) {
+        toggle.disabled = true;
+        toggle.textContent = "Consultar";
+        wrap.appendChild(toggle);
+        return wrap;
+    }
+
+    renderPriceToggleLabel(toggle, p);
+
+    if (p.prices.length === 1) {
+        toggle.disabled = true; // una sola calidad: nada que elegir
+        wrap.appendChild(toggle);
+        return wrap;
+    }
+
+    toggle.addEventListener("click", (e) => {
+        e.stopPropagation(); // no propagar al click de la card (selección)
+        togglePriceDropdown(p, toggle);
+    });
+
+    wrap.appendChild(toggle);
+    return wrap;
+}
 
 /**
  * Crea la tarjeta (card) de un producto para la grilla del catálogo.
@@ -27,27 +220,71 @@ function createProductCard(p, isSelected) {
     card.setAttribute("tabindex", "0");
     card.setAttribute("aria-pressed", isSelected ? "true" : "false");
 
-    const imgHtml = p.img
-        ? `<img src="${p.img}" alt="${p.name}" width="400" height="400" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">`
-        : "";
-    const placeholderHtml = `<div class="img-placeholder" style="${p.img ? "display:none;" : ""}">${p.name.charAt(0)}</div>`;
+    // --- CARD-MEDIA: imagen + badge + check dot ---
+    const cardMedia = document.createElement("div");
+    cardMedia.className = "card-media";
 
-    card.innerHTML = `
-        <div class="card-media">
-            ${imgHtml}
-            ${placeholderHtml}
-            <span class="cat-badge ${p.cat}">${p.cat === "auto" ? "Auto" : "Moto"}</span>
-            <div class="check-dot">${isSelected ? ICONS.check.tag : ""}</div>
-        </div>
-        <div class="card-body">
-            <h4>${p.name}</h4>
-            <p class="desc">${p.desc}</p>
-            <div class="card-footer">
-                <span class="price">${p.price}</span>
-                <span class="status">${isSelected ? "Seleccionado ✓" : "Tocar para agregar"}</span>
-            </div>
-        </div>`;
+    // Imagen o placeholder
+    if (p.img) {
+        const img = document.createElement("img");
+        img.src = p.img;
+        img.alt = p.name;
+        img.width = 400;
+        img.height = 400;
+        img.loading = "lazy";
+        img.addEventListener("error", () => {
+            img.style.display = "none";
+            const placeholder = cardMedia.querySelector(".img-placeholder");
+            if (placeholder) placeholder.style.display = "flex";
+        });
+        cardMedia.appendChild(img);
+    }
 
+    // Placeholder (visible si no hay imagen o si falla la carga)
+    const placeholder = document.createElement("div");
+    placeholder.className = "img-placeholder";
+    placeholder.style.display = p.img ? "none" : "";
+    placeholder.textContent = p.name.charAt(0);
+    cardMedia.appendChild(placeholder);
+
+    // Badge de categoría (Auto/Moto)
+    const badge = document.createElement("span");
+    badge.className = `cat-badge ${p.cat}`;
+    badge.textContent = p.cat === "auto" ? "Auto" : "Moto";
+    cardMedia.appendChild(badge);
+
+    // Check dot (ícono de selección)
+    const checkDot = document.createElement("div");
+    checkDot.className = "check-dot";
+    if (isSelected) {
+        checkDot.innerHTML = ICONS.check.tag; // ← seguro: ICONS es local, no data del usuario
+    }
+    cardMedia.appendChild(checkDot);
+
+    card.appendChild(cardMedia);
+
+    // --- CARD-BODY: nombre, descripción, precio, status ---
+    const cardBody = document.createElement("div");
+    cardBody.className = "card-body";
+
+    const title = document.createElement("h4");
+    title.textContent = p.name; // ← seguro: textContent nunca interpreta HTML
+    cardBody.appendChild(title);
+
+    const desc = document.createElement("p");
+    desc.className = "desc";
+    desc.textContent = p.desc; // ← seguro
+    cardBody.appendChild(desc);
+
+    const footer = document.createElement("div");
+    footer.className = "card-footer";
+
+    footer.appendChild(createPriceSelect(p));
+
+    cardBody.appendChild(footer);
+    card.appendChild(cardBody);
+
+    // --- EVENT LISTENERS ---
     card.addEventListener("click", () => toggleProductSelection(p.id));
     card.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -55,8 +292,6 @@ function createProductCard(p, isSelected) {
             toggleProductSelection(p.id);
         }
     });
-    // Saca la clase de entrada apenas termina de animar, para que ningún
-    // cambio posterior (seleccionar/deseleccionar) pueda volver a activarla.
     card.addEventListener(
         "animationend",
         (e) => {
@@ -64,15 +299,29 @@ function createProductCard(p, isSelected) {
         },
         { once: true }
     );
+
     return card;
+}
+
+/**
+ * Monto numérico a usar para ordenar por precio: el del tier más barato.
+ * -Infinity si no hay ningún precio cargado, a propósito: en orden
+ * ascendente esos productos quedan primero, y en descendente quedan
+ * últimos — sin necesidad de un caso especial en el comparador.
+ * @param {object} p
+ * @returns {number}
+ */
+function sortableAmount(p) {
+    const cheapest = cheapestPrice(p.prices);
+    return cheapest ? cheapest.amount : -Infinity;
 }
 
 /** Comparadores disponibles para el selector de orden (ver #sortSelect). */
 const SORTERS = {
     "name-asc": (a, b) => a.name.localeCompare(b.name, "es"),
     "name-desc": (a, b) => b.name.localeCompare(a.name, "es"),
-    "price-asc": (a, b) => parsePrice(a.price) - parsePrice(b.price),
-    "price-desc": (a, b) => parsePrice(b.price) - parsePrice(a.price),
+    "price-asc": (a, b) => sortableAmount(a) - sortableAmount(b),
+    "price-desc": (a, b) => sortableAmount(b) - sortableAmount(a),
 };
 
 /**
@@ -190,9 +439,6 @@ export function renderProducts() {
                 } else {
                     checkDot.textContent = "";
                 }
-
-                const status = card.querySelector(".status");
-                status.textContent = isSelected ? "Seleccionado ✓" : "Tocar para agregar";
             }
         } else {
             card = createProductCard(p, state.selected.has(p.id));

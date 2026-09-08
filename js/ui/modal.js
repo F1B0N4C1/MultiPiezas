@@ -10,6 +10,8 @@
 import { state } from "../state/appState.js";
 import { dom, ICONS } from "../utils/dom.js";
 import { findProductById } from "../utils/helpers.js";
+import { formatBs } from "../utils/format.js";
+import { getActiveTier } from "../utils/pricing.js";
 import { toggleProductSelection } from "../features/cart.js";
 
 let lastFocusedElement = null;
@@ -22,23 +24,52 @@ let lastFocusedElement = null;
 function createCartRow(p) {
     const row = document.createElement("div");
     row.className = "cart-row";
-    row.innerHTML = `
-        <img src="${p.img}" width="56" height="56" alt="${p.name}" loading="lazy" onerror="this.style.display='none'">
-        <div class="cart-row-info">
-            <p>${p.name}</p>
-            <p class="desc">${p.desc}</p>
-            <p class="price">${p.price}</p>
-        </div>`;
+
+    // --- Imagen del producto ---
+    const img = document.createElement("img");
+    img.src = p.img; // ← seguro: se asigna como atributo, no como HTML string
+    img.width = 56;
+    img.height = 56;
+    img.alt = p.name; // ← seguro: textContent/atributo
+    img.loading = "lazy";
+    img.addEventListener("error", () => {
+        img.style.display = "none";
+    });
+    row.appendChild(img);
+
+    // --- Info del producto (nombre, descripción, precio) ---
+    const info = document.createElement("div");
+    info.className = "cart-row-info";
+
+    const nameP = document.createElement("p");
+    nameP.textContent = p.name; // ← seguro: textContent nunca interpreta HTML
+    info.appendChild(nameP);
+
+    const descP = document.createElement("p");
+    descP.className = "desc";
+    descP.textContent = p.desc; // ← seguro
+    info.appendChild(descP);
+
+    const priceP = document.createElement("p");
+    priceP.className = "price";
+    const tier = getActiveTier(p);
+    priceP.textContent = tier ? `${tier.label} · ${formatBs(tier.amount)}` : "Consultar";
+    info.appendChild(priceP);
+
+    row.appendChild(info);
+
+    // --- Botón de remover ---
     const removeBtn = document.createElement("button");
     removeBtn.className = "remove-btn";
     removeBtn.setAttribute("aria-label", `Quitar ${p.name}`);
-    removeBtn.innerHTML = ICONS.remove.tag;
+    removeBtn.innerHTML = ICONS.remove.tag; // ← seguro: ICONS es local, no data del usuario
     removeBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         toggleProductSelection(p.id);
         openModal(); // repinta con el copy correcto (con o sin items), nunca cierra solo
     });
     row.appendChild(removeBtn);
+
     return row;
 }
 

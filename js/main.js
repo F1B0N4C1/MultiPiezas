@@ -13,7 +13,7 @@ import { bindSearchEvents } from "./ui/search.js";
 import { bindSortEvents } from "./ui/sort.js";
 import { bindPaginationEvents } from "./ui/pagination.js";
 import { updateCartBadges, bindCartEvents } from "./features/cart.js";
-import { bindWhatsappFloatEvents } from "./features/whatsapp.js";
+import { bindWhatsappFloatEvents, initWhatsappFloatDocking } from "./features/whatsapp.js";
 import { generateSchema, injectSchema } from "./utils/schema.js";
 import { state } from "./state/appState.js";
 import { dom } from "./utils/dom.js";
@@ -26,6 +26,7 @@ function bindAllEvents() {
     bindModalEvents();
     bindCartEvents();
     bindWhatsappFloatEvents();
+    initWhatsappFloatDocking();
 }
 
 /** Actualiza el año del copyright en el footer (evita hardcodear el año en el HTML). */

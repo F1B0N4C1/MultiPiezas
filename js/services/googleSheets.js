@@ -5,8 +5,8 @@
  * cálculo, y escribir el resultado en `state.products`. No conoce nada
  * de filtros, carrito ni WhatsApp.
  */
-import { CONFIG } from "../config/config.js";
-import { state, loadFromLocalStorage, saveToLocalStorage } from "../state/appState.js";
+import { CONFIG, PRICE_TIERS } from "../config/config.js";
+import { state, loadFromLocalStorage, saveToLocalStorage, CACHE_SCHEMA_VERSION } from "../state/appState.js";
 import { dom } from "../utils/dom.js";
 
 /** Retry automático con backoff exponencial */
@@ -51,8 +51,26 @@ async function fetchSheetValues(sheetName) {
 }
 
 /**
+ * Arma el array `prices` de un producto a partir de las columnas de
+ * calidad definidas en PRICE_TIERS (config.js). Una columna vacía para
+ * esa fila simplemente no genera tier — no todos los productos van a
+ * tener las 3 calidades cargadas.
+ * @param {object} obj - fila ya mapeada a {header: valor}
+ * @returns {Array<{key:string,label:string,color:string,amount:number}>}
+ */
+function parsePrices(obj) {
+    return PRICE_TIERS
+        .map((tier) => {
+            const digits = (obj[tier.key] || "").replace(/\D/g, "");
+            if (!digits) return null;
+            return { ...tier, amount: parseInt(digits, 10) };
+        })
+        .filter(Boolean);
+}
+
+/**
  * Convierte filas crudas del Sheet en objetos de producto.
- * Encabezados esperados: id, name, cat, subcat, price, img, desc.
+ * Encabezados esperados: id, name, cat, subcat, genuino, japones, alternativo, img, desc.
  * @param {Array<Array<string>>} rows
  * @returns {Array<object>}
  */
@@ -73,7 +91,7 @@ function parseSheetRows(rows) {
                 name: obj.name || "Sin nombre",
                 cat: (obj.cat || "auto").toLowerCase(),
                 subcat: obj.subcat || "Otros",
-                price: obj.price || "Consultar",
+                prices: parsePrices(obj),
                 img: obj.img || "",
                 desc: obj.desc || "",
             };
@@ -97,7 +115,7 @@ function showSheetError(msg) {
         <p style="font-size:0.875rem; color:#a1a1aa;">
             Verifica que la hoja tenga los encabezados:<br>
             <code style="background:rgba(255,255,255,0.1); padding:0.25rem 0.5rem; border-radius:4px;">
-                id, name, cat, subcat, price, img, desc
+                id, name, cat, subcat, genuino, japones, alternativo, img, desc
             </code>
         </p>
     `;
@@ -136,6 +154,34 @@ function hideStaleDataBanner() {
 }
 
 /**
+ * Limpia `state.selected` de IDs que ya no existen en `state.products`.
+ * Esto ocurre cuando el usuario selecciona items y luego se recargan los
+ * productos del Sheet (algunos fueron eliminados). Sin limpieza, los IDs
+ * "fantasma" se conservan en state.selected, el contador del carrito mentiría,
+ * y el mensaje de WhatsApp podría llegar incompleto.
+ * Se ejecuta silenciosamente (sin aviso al usuario).
+ */
+function cleanupObsoleteSelections() {
+    const validIds = new Set(state.products.map(p => p.id));
+    const toRemove = [];
+    for (const selectedId of state.selected) {
+        if (!validIds.has(selectedId)) {
+            toRemove.push(selectedId);
+        }
+    }
+    if (toRemove.length > 0) {
+        toRemove.forEach(id => state.selected.delete(id));
+        console.log(`📐 Limpieza: se quitaron ${toRemove.length} selección/es obsoleta(s) que ya no existen en el catálogo (IDs: ${toRemove.join(", ")})`);
+    }
+
+    // Mismo criterio para la calidad elegida por producto (state.selectedTier):
+    // si el producto ya no existe, esa elección tampoco tiene sentido.
+    for (const id of [...state.selectedTier.keys()]) {
+        if (!validIds.has(id)) state.selectedTier.delete(id);
+    }
+}
+
+/**
  * Orquesta la carga completa de productos desde Google Sheets:
  * PRIMERO intenta usar el caché de localStorage (P8).
  * Si los datos son recientes (< CACHE_TTL minutos), los usa directamente.
@@ -152,6 +198,13 @@ export async function loadProductsFromSheet() {
 
         if (cacheOk) {
             console.log("✅ Usando productos en caché de localStorage");
+            // El caché ya fue rehidratado en loadFromLocalStorage(), así que ya
+            // tiene los productos. Pero igual necesitamos limpiar selecciones
+            // obsoletas: si el usuario seleccionó algo, recargó la página,
+            // y luego alguien más editó el Sheet (borrando productos),
+            // al volver a cargar caché el siguiente día, queremos evitar
+            // contar "fantasmas" en el carrito.
+            cleanupObsoleteSelections();
             hideSheetError();
             hideStaleDataBanner();
             return;
@@ -180,12 +233,19 @@ export async function loadProductsFromSheet() {
             const raw = localStorage.getItem("multipiezas-state");
             if (raw) {
                 try {
-                    const { products } = JSON.parse(raw);
+                    const { products, schemaVersion } = JSON.parse(raw);
 
-                    if (products && products.length > 0) {
+                    // Mismo chequeo que loadFromLocalStorage(): un caché vencido
+                    // de una forma de producto vieja (ej. `price` string en vez
+                    // de `prices` array) rompe el render en silencio si se usa
+                    // tal cual. Acá es el último recurso (Sheets caído), así que
+                    // vale la pena la misma protección.
+                    if (products && products.length > 0 && schemaVersion === CACHE_SCHEMA_VERSION) {
                         // Usar datos expirados pero informar al usuario
                         state.products = products;
                         console.warn("🟡 Usando productos expirados de localStorage (modo offline degradado)");
+                        // Limpiar selecciones obsoletas antes de renderizar
+                        cleanupObsoleteSelections();
                         // main.js llamará a renderProducts() después
                         hideSheetError();
                         showStaleDataBanner();
@@ -204,6 +264,9 @@ export async function loadProductsFromSheet() {
 
         if (parsed.length > 0) {
             state.products = parsed;
+            // Limpiar selecciones obsoletas (en caso de que se hayan eliminado
+            // productos del Sheet desde la última sesión del usuario).
+            cleanupObsoleteSelections();
             // Guardar en caché para próxima visita
             saveToLocalStorage();
             console.log(`✅ ${state.products.length} productos cargados desde Google Sheets ("${sheetName}")`);

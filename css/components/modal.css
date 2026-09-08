@@ -32,7 +32,7 @@
 .cart-row-info { flex: 1; min-width: 0; }
 .cart-row-info p:first-child { font-weight: 600; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cart-row-info .desc { font-size: 0.75rem; color: var(--text-muted); }
-.cart-row-info .price { font-size: 0.875rem; margin-top: 0.25rem; }
+.cart-row-info .price { font-size: 0.875rem; font-weight: 700; margin-top: 0.25rem; }
 .remove-btn { color: var(--text-dim); padding: 0.5rem; transition: color 0.2s ease; }
 .remove-btn:hover { color: var(--destructive); }
 

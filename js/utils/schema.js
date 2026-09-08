@@ -4,6 +4,7 @@
  * Crea un schema.org/LocalBusiness con ofertas de productos.
  * Se inyecta en el <head> como <script type="application/ld+json">.
  */
+import { cheapestPrice } from "./pricing.js";
 
 export function generateSchema(products = []) {
     const baseSchema = {
@@ -32,16 +33,19 @@ export function generateSchema(products = []) {
 
     // Si hay productos, agregar ofertas (primeros 10 para no inflar el JSON)
     if (products && products.length > 0) {
-        baseSchema.offers = products.slice(0, 10).map((product) => ({
-            "@type": "Offer",
-            "name": product.name,
-            "description": product.desc || "",
-            "image": product.img || "https://ik.imagekit.io/ajcp/hero-bg.webp",
-            "price": product.price.replace(/\D/g, "") || "Consultar",
-            "priceCurrency": "BOB",
-            "availability": "https://schema.org/InStock",
-            "category": product.cat === "auto" ? "Auto Repuestos" : "Moto Repuestos"
-        }));
+        baseSchema.offers = products.slice(0, 10).map((product) => {
+            const cheapest = cheapestPrice(product.prices);
+            return {
+                "@type": "Offer",
+                "name": product.name,
+                "description": product.desc || "",
+                "image": product.img || "https://ik.imagekit.io/ajcp/hero-bg.webp",
+                "price": cheapest ? String(cheapest.amount) : "0",
+                "priceCurrency": "BOB",
+                "availability": "https://schema.org/InStock",
+                "category": product.cat === "auto" ? "Auto Repuestos" : "Moto Repuestos"
+            };
+        });
     }
 
     return baseSchema;

@@ -9,8 +9,15 @@ export const dom = {
     grid: document.getElementById("productGrid"),
     modal: document.getElementById("cartModal"),
     cartItems: document.getElementById("cartItems"),
-    catContainer: document.getElementById("catContainer"),
-    subcatContainer: document.getElementById("subcatContainer"),
+    categoriesToggle: document.getElementById("categoriesToggle"),
+    categoriesToggleLabel: document.getElementById("categoriesToggleLabel"),
+    categoriesOverlay: document.getElementById("categoriesOverlay"),
+    categoriesPanel: document.getElementById("categoriesPanel"),
+    categoriesBack: document.getElementById("categoriesBack"),
+    categoriesBackLabel: document.getElementById("categoriesBackLabel"),
+    closeCategoriesPanel: document.getElementById("closeCategoriesPanel"),
+    categoryList: document.getElementById("categoryList"),
+    subcategoryList: document.getElementById("subcategoryList"),
     noResults: document.getElementById("noResults"),
     searchInput: document.getElementById("searchInput"),
     clearSearchBtn: document.getElementById("clearSearch"),
@@ -33,6 +40,7 @@ export const dom = {
     sendWhatsappBtn: document.getElementById("sendWhatsapp"),
     sendWhatsappText: document.getElementById("sendWhatsappText"),
     copyrightYear: document.getElementById("copyrightYear"),
+    priceDropdownPortal: document.getElementById("priceDropdownPortal"),
 };
 
 export const ICONS = {
@@ -41,5 +49,8 @@ export const ICONS = {
     },
     remove: {
         tag: `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg>`
+    },
+    chevronDown: {
+        tag: `<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>`
     },
 };

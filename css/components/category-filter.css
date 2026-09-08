@@ -1,0 +1,163 @@
+/**
+ * category-filter.css — Panel de filtro por categoría/subcategoría.
+ *
+ * Un solo HTML (ver #categoriesPanel en index.html) sirve para dos layouts
+ * distintos según el viewport, resueltos acá con media queries:
+ *   - Desktop (>=768px): dropdown "mega-menu" bajo el botón, dos columnas
+ *     visibles al mismo tiempo (categorías | subcategorías). Las subcategorías
+ *     usan layout de columnas CSS (`columns`) para aprovechar el ancho en vez
+ *     de amontonarse en una sola lista vertical.
+ *   - Mobile (<768px): hoja a pantalla completa (100dvh), navegación en
+ *     2 pasos (primero categorías, después subcategorías, con botón "volver").
+ *     El paso activo se controla con el atributo data-step en #categoriesPanel
+ *     (ver js/ui/filters.js). Las subcategorías también usan `columns` acá,
+ *     con menos columnas por el ancho reducido.
+ *
+ * NOTA DE LAYOUT: el límite de alto real vive en .category-list /
+ * .subcategory-list (no solo en .category-panel-body). Un contenedor con
+ * max-height pero sin una altura acotada en los hijos no logra que
+ * overflow-y:auto funcione — el contenido simplemente se sale del cuadro
+ * sin scroll. Por eso el límite se pone en el nivel que realmente scrollea.
+ */
+
+.category-filter { position: relative; }
+
+.category-toggle {
+  display: flex; align-items: center; gap: 0.5rem;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem; font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+  white-space: nowrap;
+}
+.category-toggle:hover { border-color: rgba(255,255,255,0.2); }
+.category-toggle[aria-expanded="true"] {
+  border-color: var(--primary);
+  background: rgba(var(--primary-rgb),0.1);
+  color: #86efac;
+}
+.category-toggle-chevron { transition: transform 0.2s ease; }
+.category-toggle[aria-expanded="true"] .category-toggle-chevron { transform: rotate(180deg); }
+
+/* Capa invisible que cubre toda la pantalla mientras el panel está abierto:
+   clickear afuera del panel lo cierra. En mobile, además, se oscurece
+   (ver media query abajo) para dar la sensación de "hoja" sobre el resto. */
+.category-overlay {
+  position: fixed; inset: 0; z-index: 45;
+  background: transparent;
+}
+
+.category-panel {
+  position: absolute; top: calc(100% + 0.5rem); left: 0; z-index: 46;
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  width: 640px; max-width: 90vw;
+  overflow: hidden;
+  animation: scaleIn 0.15s ease-out;
+}
+
+.category-panel-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.category-panel-title { font-size: 1.0625rem; font-weight: 700; flex-grow: 1; }
+
+/* Botón "volver": solo tiene sentido en la navegación de 2 pasos de mobile.
+   En desktop queda oculto siempre (ambas columnas se ven a la vez). */
+.category-back {
+  display: none;
+  align-items: center; gap: 0.375rem;
+  background: none; border: none; color: var(--text-muted);
+  font-size: 0.875rem; font-weight: 600; cursor: pointer;
+  padding: 0.25rem;
+}
+.category-back:hover { color: var(--text); }
+
+.category-panel-body {
+  display: grid; grid-template-columns: 140px 1fr;
+  max-height: 60vh;
+}
+
+.category-list {
+  border-right: 1px solid rgba(255,255,255,0.08);
+  overflow-y: auto;
+  max-height: 60vh;
+  padding: 0.5rem;
+}
+.category-item {
+  display: block; width: 100%; text-align: left;
+  padding: 0.625rem 0.75rem; border-radius: 10px;
+  font-size: 0.9375rem; font-weight: 600; color: var(--text-muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.category-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.category-item.active { background: rgba(var(--primary-rgb),0.15); color: #86efac; }
+
+.subcategory-list {
+  overflow-y: auto;
+  max-height: 60vh;
+  padding: 0.5rem 0.75rem;
+  columns: 190px 3;
+  column-gap: 1.25rem;
+}
+.subcategory-item {
+  display: block; width: 100%; text-align: left;
+  padding: 0.5rem 0.75rem; border-radius: 8px;
+  font-size: 0.9rem; color: var(--text-muted);
+  transition: background 0.15s ease, color 0.15s ease;
+  break-inside: avoid;
+  margin-bottom: 0.125rem;
+}
+.subcategory-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.subcategory-item.active { background: rgba(var(--primary-rgb),0.12); color: #86efac; font-weight: 600; }
+
+/* ---------- Mobile: hoja a pantalla completa + navegación en 2 pasos ---------- */
+@media (max-width: 767px) {
+  .category-overlay { background: rgba(0,0,0,0.6); }
+
+  .category-panel {
+    position: fixed; inset: 0;
+    width: 100%; max-width: none;
+    height: 100dvh;
+    border-radius: 0;
+    display: flex; flex-direction: column;
+    animation: slideUp 0.25s ease-out;
+  }
+
+  .category-panel-header {
+    padding-top: max(0.875rem, env(safe-area-inset-top));
+    flex-shrink: 0;
+  }
+
+  .category-panel-body {
+    display: block;
+    flex: 1;
+    min-height: 0; /* deja que el hijo se achique y su overflow-y funcione de verdad */
+    max-height: none;
+  }
+
+  .category-list, .subcategory-list {
+    border-right: none;
+    padding: 0.75rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    max-height: none;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  .subcategory-list { columns: 150px 2; column-gap: 1rem; }
+
+  /* Solo se ve la lista que corresponde al paso actual (data-step en JS) */
+  .category-panel[data-step="categories"] .subcategory-list { display: none; }
+  .category-panel[data-step="subcategories"] .category-list { display: none; }
+  .category-panel[data-step="subcategories"] .category-back { display: flex; }
+
+  .category-item, .subcategory-item { padding: 0.75rem; font-size: 0.9375rem; }
+}

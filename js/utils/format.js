@@ -15,15 +15,10 @@ export function normalizeText(str) {
 }
 
 /**
- * Extrae el valor numérico de un string de precio (ej. "Bs 120" -> 120).
- * Si no hay dígitos (ej. "Consultar"), devuelve -Infinity a propósito:
- * en orden ascendente esos productos quedan primero (sensación de
- * "no es caro"), y en descendente quedan últimos — sin necesidad de
- * un caso especial en el comparador de sort.
- * @param {string} priceStr
- * @returns {number}
+ * Formatea un monto numérico como precio en bolivianos: 18500 -> "18.500 Bs."
+ * @param {number} amount
+ * @returns {string}
  */
-export function parsePrice(priceStr) {
-    const digits = (priceStr || "").replace(/\D/g, "");
-    return digits ? parseInt(digits, 10) : -Infinity;
+export function formatBs(amount) {
+    return `${amount.toLocaleString("es-BO")} Bs.`;
 }

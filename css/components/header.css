@@ -17,7 +17,7 @@
    - El valor del medio (6px + 9.5vw) es una recta calculada para tocar
      ~40px cerca de 360px de ancho (celular típico) y llegar a 120px cerca
      de 1200px (laptop chica) — entre esos dos puntos, crece gradual. */
-.brand-logo { height: clamp(40px, 6px + 9.5vw, 120px); width: auto; max-width: 55vw; display: block; }
+.brand-logo { height: clamp(48px, 10px + 10vw, 120px); width: auto; max-width: 55vw; display: block; }
 
 .cart-btn {
   position: relative;

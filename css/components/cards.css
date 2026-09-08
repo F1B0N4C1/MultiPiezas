@@ -40,9 +40,7 @@
 .card-body { padding: 1rem; }
 .card-body h4 { font-weight: 700; font-size: 1rem; line-height: 1.2; }
 .card-body .desc { color: var(--text-muted); font-size: 0.75rem; margin-top: 0.25rem; }
-.card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 0.75rem; }
-.price { color: var(--text); font-weight: 700; font-size: 1.125rem; }
-.status { font-size: 0.75rem; color: var(--text-dim); }
+.card-footer { margin-top: 0.75rem; }
 
 /* Skeleton Loading State */
 .skeleton-pulse {

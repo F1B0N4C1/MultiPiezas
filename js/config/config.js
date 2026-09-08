@@ -17,3 +17,16 @@ export const CONFIG = Object.freeze({
     WHATSAPP_NUMBER: "59173617867",
     SHEET_TAB: "InventarioMP",
 });
+
+/**
+ * PRICE_TIERS — calidades de repuesto disponibles y cómo se ven en el
+ * selector de precio de cada card (ver js/utils/pricing.js y js/ui/products.js).
+ * `key` DEBE coincidir exactamente con el encabezado de esa columna en el
+ * Google Sheet (minúscula, sin tilde). Para agregar una calidad nueva:
+ * 1 columna en el Sheet + 1 entrada acá — nada más cambia.
+ */
+export const PRICE_TIERS = Object.freeze([
+    { key: "genuino", label: "Genuino", color: "var(--primary)" },
+    { key: "japones", label: "Japonés", color: "var(--amber)" },
+    { key: "alternativo", label: "Alternativo", color: "var(--blue)" },
+]);

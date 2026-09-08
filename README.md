@@ -10,23 +10,40 @@ Los clientes seleccionan productos, verifican el pedido y lo envían directament
 ## 🏗️ Arquitectura
 
 ```
-Google Sheets (catálogo)
+Google Sheets (CMS)
         ↓
-   Google Sheets API
+   Google Sheets API (v4)
         ↓
-Cliente (navegador) ← HTML + CSS + JS vanilla
+Cliente (Navegador) ← HTML5 + CSS3 + JS Vanilla (ES6 Modules)
         ↓
-   WhatsApp Web
+   WhatsApp API (wa.me)
         ↓
    Número de negocio
 ```
 
-**Stack:**
-- **Frontend:** HTML5, CSS3 (sin frameworks), JavaScript vanilla (módulos ES6)
-- **Datos:** Google Sheets (fuente única de verdad para productos)
-- **Imágenes:** URLs externas (ImageKit o similar)
-- **Hospedaje:** Netlify (auto-deploy desde GitHub)
-- **Modelo:** 100% estático, 0 backend, 0 servidor
+**Stack Técnico:**
+- **Frontend:** HTML5, CSS3 (Custom Properties), JavaScript vanilla (módulos ES6).
+- **Datos:** Google Sheets como fuente única de verdad.
+- **SEO:** Datos estructurados JSON-LD (schema.org) generados dinámicamente.
+- **Hospedaje:** Netlify (CI/CD desde GitHub).
+- **Modelo:** 100% estático, 0 backend, 0 servidor.
+
+---
+
+## ⚙️ Optimizaciones Técnicas
+
+A diferencia de un catálogo simple, MultiPiezas implementa varias estrategias de ingeniería para mejorar la UX y el rendimiento:
+
+### ⚡ Rendimiento y UX
+- **DOM Diffing (Renderizado Eficiente):** En `products.js`, el catálogo no se borra y recrea en cada filtro. El sistema compara los IDs de los productos y solo mueve, agrega o elimina los nodos necesarios, evitando saltos visuales y manteniendo el foco del teclado.
+- **Estrategia de Caché (Hybrid Offline):** Implementa un caché en `localStorage` con un **TTL (Time To Live) de 30 minutos**. Si la API de Google falla o el usuario está offline, la app entra en "modo degradado", mostrando los datos guardados y avisando al usuario.
+- **Debounce de Búsqueda:** El input de búsqueda utiliza un debounce de 150ms para evitar disparar renders costosos en cada pulsación de tecla.
+- **Ordenación Inteligente:** Los productos sin precio ("Consultar") se procesan como `-Infinity` internamente, permitiendo que aparezcan primero en orden ascendente y último en descendente sin lógica condicional extra.
+
+### ♿ Accesibilidad y SEO
+- **Focus Trap:** El modal de resumen implementa una trampa de foco, asegurando que la navegación con `Tab` permanezca dentro del diálogo mientras esté abierto.
+- **Soporte de Teclado:** Todas las tarjetas de productos son accesibles vía teclado (`Enter`/`Espacio`).
+- **SEO Semántico:** Generación automática de un objeto `LocalBusiness` en formato JSON-LD, facilitando que Google indexe el negocio y sus ofertas.
 
 ---
 
@@ -39,8 +56,6 @@ MultiPiezas/
 ├── assets/
 │   └── logo-multipiezas.svg        Logo del sitio (header)
 │
-├── favicon.png                     Favicon (fallback PNG junto a favicon.svg)
-│
 ├── css/                            Estilos (modular)
 │   ├── variables.css               Variables de color, tipografía, etc.
 │   ├── base.css                    Estilos base (reset, body, etc.)
@@ -50,6 +65,7 @@ MultiPiezas/
 │       ├── header.css              Encabezado y navegación
 │       ├── hero.css                Sección hero
 │       ├── catalog.css             Sección de catálogo
+│       ├── category-filter.css     Panel de filtro por categoría/subcategoría
 │       ├── cards.css               Tarjetas de productos
 │       ├── pagination.css          Controles anterior/siguiente del catálogo
 │       ├── steps.css               Sección "Cómo funciona"
@@ -64,22 +80,22 @@ MultiPiezas/
 │   │   └── config.js               Constantes: SHEET_ID, API_KEY, WHATSAPP_NUMBER, SHEET_TAB
 │   │
 │   ├── services/
-│   │   └── googleSheets.js         Fetch productos desde Google Sheets API
+│   │   └── googleSheets.js         Fetch productos desde Google Sheets API (con Retry Logic)
 │   │
 │   ├── state/
-│   │   └── appState.js             Estado compartido (productos, filtros, carrito)
+│   │   └── appState.js             Estado compartido y persistencia en localStorage
 │   │
 │   ├── features/
 │   │   ├── cart.js                 Lógica de selección de productos
 │   │   └── whatsapp.js             Construcción y envío de mensajes por WhatsApp
 │   │
 │   ├── ui/
-│   │   ├── products.js             Renderizado de grilla de catálogo
+│   │   ├── products.js             Renderizado optimizado de grilla de catálogo
 │   │   ├── filters.js              Filtros por categoría y subcategoría
-│   │   ├── search.js               Búsqueda de productos
+│   │   ├── search.js               Búsqueda de productos (con debounce)
 │   │   ├── sort.js                 Selector de orden (nombre/precio)
 │   │   ├── pagination.js           Controles anterior/siguiente del catálogo
-│   │   └── modal.js                Modal de resumen del pedido
+│   │   └── modal.js                Modal de resumen (con focus trap)
 │   │
 │   └── utils/
 │       ├── dom.js                  Selectores y referencias al DOM
@@ -91,8 +107,7 @@ MultiPiezas/
 ├── favicon.svg                     Icono del sitio
 │
 ├── .gitignore                      Archivos a no commitear
-├── README.md                       Este archivo
-└── .git/                           Historial de versiones (Git)
+└── README.md                       Este archivo
 ```
 
 ---
@@ -115,14 +130,14 @@ Luego, elige una opción:
 
 **Opción A — Live Server (recomendado en VS Code)**
 1. Instala extensión "Live Server" en VS Code
-2. Haz clic derecho en `index.html` → "Open with Live Server"
+2. Haz clic derecho en `index.html` $\rightarrow$ "Open with Live Server"
 3. Se abre automáticamente en `http://localhost:5500`
 
 **Opción B — Abrir directamente**
 1. Haz doble clic en `index.html`
 2. Se abre en tu navegador por defecto
 
-**Opción C — Servidor HTTP simple** (si prefieres otro puerto)
+**Opción C — Servidor HTTP simple**
 ```bash
 # Con Python 3
 python3 -m http.server 8080
@@ -136,7 +151,7 @@ npx http-server -p 8080
 
 ## 🔧 Configuración
 
-Todas las constantes del proyecto (`SHEET_ID`, `GOOGLE_API_KEY`, `WHATSAPP_NUMBER`, `SHEET_TAB`) viven directamente en `js/config/config.js`. El proyecto es 100% estático, sin build step, así que no hay variables de entorno: se edita ese archivo directamente.
+Todas las constantes del proyecto viven en `js/config/config.js`. El proyecto es 100% estático, se edita ese archivo directamente.
 
 | Constante | Qué es | Valor por defecto si falta |
 |---|---|---|
@@ -145,150 +160,58 @@ Todas las constantes del proyecto (`SHEET_ID`, `GOOGLE_API_KEY`, `WHATSAPP_NUMBE
 | `WHATSAPP_NUMBER` | Número de WhatsApp del negocio, sin símbolos | Requerido, sin fallback |
 | `SHEET_TAB` | Nombre de la pestaña del Sheet a leer | `"InventarioMP"` si se omite |
 
-**Protección de la API Key:** está restringida por HTTP referrer en Google Cloud Console (solo acepta pedidos desde `multipiezas.netlify.app` y los orígenes de desarrollo local autorizados). Esa restricción es la protección real — no depende de ocultar el valor en el código.
+**Protección de la API Key:** está restringida por HTTP referrer en Google Cloud Console (solo acepta pedidos desde `multipiezas.netlify.app` y los orígenes de desarrollo local autorizados).
 
 ---
 
-## 📋 Cómo usar el catálogo
+## 📋 Gestión del Catálogo (Google Sheets)
 
-### Agregar/editar productos
-
-Los productos viven en **Google Sheets**: https://docs.google.com/spreadsheets/d/1XnSq91BKGhaFLzOjVv_HM2m9wQtJlb48DEJDtYSSKcU
+Los productos viven en un **Google Sheet**: [Abrir Hoja de Cálculo](https://docs.google.com/spreadsheets/d/1XnSq91BKGhaFLzOjVv_HM2m9wQtJlb48DEJDtYSSKcU)
 
 **Encabezados requeridos** (primera fila):
 | id | name | cat | subcat | price | img | desc |
 |----|------|-----|--------|-------|-----|------|
-| Número único | Nombre del producto | `auto` o `moto` | Categoría secundaria | Precio (ej: "$50") | URL de imagen | Breve descripción |
+| Número único | Nombre del producto | `auto` o `moto` | Categoría secundaria | Precio (ej: "Bs 120") | URL de imagen | Breve descripción |
 
-**Ejemplo:**
-| id | name | cat | subcat | price | img | desc |
-|----|------|-----|--------|-------|-----|------|
-| 1 | Filtro de aire | auto | Filtros | $25 | https://imagekit.io/... | Filtro estándar |
-| 2 | Aceite 10W40 | moto | Aceites | $15 | https://imagekit.io/... | Sintético |
-
-**Notas:**
-- Agregar una fila nueva = aparece automáticamente en el catálogo
-- Editar una celda = cambios visibles en ~30 minutos (caché local) o al instante si borrás el localStorage / abrís en modo incógnito
-- Borrar una fila = producto desaparece del catálogo
-- Las imágenes deben ser URLs públicas (ImageKit, imgur, etc.)
-
-### Cambiar número de WhatsApp
-
-En `js/config/config.js`:
-```js
-WHATSAPP_NUMBER: "59173617867",  // ← Cambiar este número (sin símbolos)
-```
-
-### Personalizar colores
-
-En `css/variables.css`:
-```css
-:root {
-    --bg: #131110;              /* Fondo general del sitio */
-    --surface: #1c1a18;         /* Fondo de tarjetas y superficies */
-    --primary: #25D366;         /* Verde: WhatsApp y acciones principales */
-    --destructive: #dc2626;     /* Rojo: marca y acciones de eliminar */
-    --text: #f5f5f5;            /* Texto principal */
-    /* ... más variables (ver css/variables.css para la lista completa) */
-}
-```
-
-### Personalizar textos
-
-En `index.html`:
-- **Hero:** Sección `<section class="hero">`
-- **Pasos:** Sección `<section id="como-funciona">`
-- **Footer:** Etiqueta `<footer>`
+**Notas de actualización:**
+- **Instantáneo:** Agregar o editar una fila refleja el cambio en el sitio.
+- **Caché:** Debido al TTL de 30 min, los cambios pueden tardar en verse en el mismo navegador. Para forzar la actualización: borrar localStorage o abrir en modo incógnito.
+- **Imágenes:** Deben ser URLs públicas (ImageKit, imgur, etc.).
 
 ---
 
 ## 🚢 Deploy
 
-### Deploys automáticos (ya configurado)
+### Deploys automáticos
+Cada vez que hagas `git push` a `main`, Netlify despliega el sitio automáticamente en `https://multipiezas.netlify.app`.
 
-Cada vez que hagas `git push` a `main`:
-1. GitHub notifica a Netlify
-2. Netlify descarga el código
-3. Genera el sitio estático
-4. Lo publica en `https://multipiezas.netlify.app`
-
-**Tiempo:** ~30 segundos
-
-### Workflow de desarrollo
-
+### Workflow sugerido
 ```bash
-# 1. Crea una rama para tu feature
-git checkout -b feature/nombre-feature
-
-# 2. Haz cambios localmente y prueba
-
-# 3. Commit y push
+# 1. Crear rama
+git checkout -b feature/nueva-funcionalidad
+# 2. Cambios, commits y push
 git add .
-git commit -m "Descripción clara del cambio"
-git push origin feature/nombre-feature
-
-# 4. Abre un Pull Request en GitHub (opcional pero recomendado)
-
-# 5. Una vez revisado, merge a main
-git checkout main
-git merge feature/nombre-feature
-git push origin main
-
-# 6. Netlify despliega automáticamente
+git commit -m "feat: descripción del cambio"
+git push origin feature/nueva-funcionalidad
+# 3. Merge a main via PR en GitHub
+# 4. Netlify despliega automáticamente
 ```
 
 ---
 
-## 🎯 Flujo de usuario
+## 📊 Rendimiento y Seguridad
 
-1. **Explorar:** Usuario abre el sitio, ve el catálogo por categoría
-2. **Seleccionar:** Toca productos para agregarlos al carrito
-3. **Revisar:** Abre modal con resumen de pedido
-4. **Consultar:** Entra nombre, comentarios opcionales, envía por WhatsApp
-5. **Recibir:** El negocio recibe el mensaje vía WhatsApp Web/App
-
----
-
-## 📊 Rendimiento
-
-- **Tamaño total:** ~200 KB (HTML + CSS + JS)
-- **Imágenes:** URLs externas (no cuentan en el bundle)
-- **Librerías externas:** 0 (vanilla JS puro)
-- **Tiempo carga:** < 2s (en 4G)
-- **PWA:** Instalable en móvil (via `manifest.json`)
-
----
-
-## 🔒 Seguridad
-
-- **API Key:** Restringida a Google Sheets API + referrer `multipiezas.netlify.app`
-- **HTTPS:** Forzado en Netlify
-- **CORS:** Google Sheets API permite lecturas públicas
-- **Roadmap:** Migrar API Key a Netlify Functions (proxy backend)
+- **Peso:** ~200 KB totales (HTML + CSS + JS).
+- **Librerías:** 0 dependencias externas (JS vanilla puro).
+- **Velocidad:** < 2s de carga en condiciones normales.
+- **Seguridad:** HTTPS forzado por Netlify y restricción de Referrer en API Key.
+- **PWA:** Instalable en dispositivos móviles vía `manifest.json`.
 
 ---
 
 ## 📝 Notas para desarrolladores
 
-- **Modularidad:** Cada carpeta en `js/` tiene responsabilidad única
-- **Sin build:** No necesita webpack, Vite, etc. Corre tal cual en el navegador
-- **Estado:** `appState.js` es la fuente única de verdad (productos, filtros, selección)
-- **Circular imports:** los módulos con dependencia circular intencional (`ui/products.js` ↔ `features/cart.js`, `ui/modal.js` ↔ `features/cart.js`) documentan la justificación directamente en su propio encabezado de archivo (son seguras porque se resuelven en runtime, no durante la evaluación inicial de los módulos)
-
----
-
-## 🤝 Contribuir
-
-1. Clona el repo
-2. Crea una rama (`git checkout -b feature/tu-feature`)
-3. Haz cambios y prueba localmente
-4. Commit con mensajes claros
-5. Push y abre un PR
-
----
-
-## 📞 Contacto
-
-Para consultas sobre el negocio:
-- WhatsApp: [+591 73617867](https://wa.me/59173617867)
-- Sitio: https://multipiezas.netlify.app
+- **Modularidad:** Cada carpeta en `js/` tiene responsabilidad única.
+- **Sin Build Step:** No requiere Webpack, Vite o Babel. Corre nativamente en navegadores modernos.
+- **Estado:** `appState.js` es la fuente única de verdad. Cualquier cambio en la selección debe disparar `notifySelectionChanged()` en `cart.js`.
+- **Dependencias Circulares:** Existen importaciones circulares intencionales entre `ui/products.js` $\leftrightarrow$ `features/cart.js` y `ui/modal.js` $\leftrightarrow$ `features/cart.js`. Están documentadas en los archivos y son seguras ya que se resuelven en runtime durante eventos, no en la evaluación inicial.

@@ -3,16 +3,24 @@
  * Las tarjetas de producto en sí viven en cards.css.
  */
 .section { padding-top: 4rem; padding-bottom: 4rem; }
-.section-head { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; }
-@media (min-width: 640px) { .section-head { flex-direction: row; align-items: flex-end; } }
+
+/* #catalogo hereda .section (arriba), pero necesita menos aire en su parte
+   superior porque justo antes viene el hero, que ya trae su propio
+   padding-bottom generoso (hero.css). Sin este override, ambos espacios
+   se suman y dejan un hueco excesivo entre el hero y "Nuestro catálogo". */
+#catalogo { padding-top: 2rem; }
+@media (min-width: 768px) { #catalogo { padding-top: 2.5rem; } }
+/* Cabecera del catálogo: título centrado arriba, toolbar centrada debajo.
+   Siempre en columna (no cambia a fila en pantallas grandes) porque el
+   título y la barra de filtros no son pares del mismo tipo — uno es
+   encabezado de sección, el otro son controles — y quedaban al mismo
+   nivel visual cuando compartían fila. */
+.section-head { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-bottom: 2rem; text-align: center; }
 .section-head h2 { font-size: 1.875rem; font-weight: 700; }
 @media (min-width: 640px) { .section-head h2 { font-size: 2.25rem; } }
-.section-head p { color: var(--text-muted); margin-top: 0.5rem; }
 
-.filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-
-/* Toolbar: agrupa búsqueda + selector de orden en una fila */
-.toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+/* Toolbar: agrupa el botón de categorías, búsqueda y selector de orden en una fila, centrada */
+.toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; justify-content: center; }
 
 /* Búsqueda */
 .search-bar input {
@@ -55,22 +63,6 @@
   animation: fadeIn 0.25s ease-out;
 }
 .no-results p { margin-bottom: 1rem; font-size: 1rem; }
-
-.pill {
-  border: 1px solid rgba(255,255,255,0.1); padding: 0.5rem 1rem; border-radius: 999px;
-  font-size: 0.875rem; font-weight: 600; transition: all 0.2s ease;
-}
-.pill.active { background: var(--primary); color: white; border-color: var(--primary); }
-
-/* Subcategorías */
-.subcat-filters { margin-bottom: 1.5rem; animation: slideInDown 0.25s ease-out; }
-.pill-sub {
-  border: 1px solid rgba(255,255,255,0.08); padding: 0.35rem 0.75rem; border-radius: 999px;
-  font-size: 0.75rem; font-weight: 500; transition: all 0.2s ease;
-  color: var(--text-muted);
-}
-.pill-sub:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
-.pill-sub.active { background: rgba(var(--primary-rgb),0.15); color: #86efac; border-color: rgba(var(--primary-rgb),0.4); }
 
 .product-grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
 @media (min-width: 640px) { .product-grid { grid-template-columns: repeat(2, 1fr); } }

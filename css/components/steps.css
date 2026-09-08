@@ -10,7 +10,36 @@
  * CAMBIO (Prioridad baja): .step-number ahora es verde (--primary) en lugar
  * de rojo, para reforzar que es parte de un "flujo de compra positivo".
  */
-.how-it-works { background: rgba(24,24,27,0.5); border-top: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); }
+.how-it-works {
+  background: rgba(24,24,27,0.5);
+  border-top: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  /* Hueco ANTES del recuadro, fuera del borde — negro puro, transición
+     natural entre secciones. */
+  margin-top: 3rem;
+}
+@media (min-width: 768px) {
+  .how-it-works {
+    margin-top: 4rem;
+  }
+}
+
+/* IMPORTANTE: a diferencia de #catalogo (que tiene .section directo en el
+   <section>), acá .section/.container están en el <div> interno, no en
+   el <section>. Este selector más específico (.how-it-works .container)
+   gana SIEMPRE sobre .section/.container genéricos, sin depender de en
+   qué orden se cargan los archivos CSS — así evitamos la ambigüedad que
+   venía causando que el espaciado no se comportara como en #catalogo. */
+.how-it-works .container {
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+}
+@media (min-width: 768px) {
+  .how-it-works .container {
+    padding-top: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+}
 .how-it-works h2 { font-size: 1.875rem; font-weight: 700; text-align: center; margin-bottom: 3rem; }
 @media (min-width: 640px) { .how-it-works h2 { font-size: 2.25rem; } }
 .steps { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
