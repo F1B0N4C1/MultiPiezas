@@ -9,16 +9,16 @@
  */
 import { state } from "../state/appState.js";
 import { dom } from "../utils/dom.js";
-import { renderProducts } from "../ui/products.js";
+import { renderProducts, syncCardSelectionVisual } from "../ui/products.js";
 import { closeModal, getModalCopy } from "../ui/modal.js";
 import { sendCartToWhatsapp } from "./whatsapp.js";
 import { saveToLocalStorage } from "../state/appState.js";
 
 /**
- * Punto único de sincronización UI ↔ estado de selección.
- * Contrato: toda función que modifique `state.selected` debe llamar
- * a esta función después, en vez de repetir renderProducts+updateCartBadges
- * sueltos en cada lugar.
+ * Sincronización UI ↔ estado de selección para cambios que afectan a
+ * VARIAS cards a la vez (hoy, solo clearSelection). Para un toggle de UNA
+ * sola card, usar el camino directo en toggleProductSelection — llamar acá
+ * sería recalcular filtro/orden/paginación de todo el catálogo sin motivo.
  */
 function notifySelectionChanged() {
     renderProducts();
@@ -29,12 +29,28 @@ function notifySelectionChanged() {
 
 /**
  * Agrega o quita un producto de la selección.
+ *
+ * A propósito NO llama a notifySelectionChanged()/renderProducts(): la
+ * selección no afecta qué productos se filtran, su orden, ni la paginación
+ * (nada de eso depende de state.selected) — así que recalcular el filtro +
+ * sort + diff de todo el catálogo por un solo click no le corresponde a
+ * esta acción. Solo se actualiza la card puntual que cambió.
  * @param {number} id
  */
 export function toggleProductSelection(id) {
-    if (state.selected.has(id)) state.selected.delete(id);
-    else state.selected.add(id);
-    notifySelectionChanged();
+    const willBeSelected = !state.selected.has(id);
+    if (willBeSelected) state.selected.add(id);
+    else state.selected.delete(id);
+
+    // Si la card no está en el DOM ahora mismo (ej. se seleccionó desde otra
+    // página antes de paginar), no hace falta hacer nada más acá: la próxima
+    // vez que esa página se pinte, renderProducts() ya lee state.selected.
+    const card = dom.grid.querySelector(`.card[data-id="${id}"]`);
+    if (card) syncCardSelectionVisual(card, willBeSelected);
+
+    updateCartBadges();
+    updateSendButtonState();
+    saveToLocalStorage();
 }
 
 /** Vacía por completo el carrito. */

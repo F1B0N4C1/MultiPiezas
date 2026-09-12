@@ -8,8 +8,8 @@
    superior porque justo antes viene el hero, que ya trae su propio
    padding-bottom generoso (hero.css). Sin este override, ambos espacios
    se suman y dejan un hueco excesivo entre el hero y "Nuestro catálogo". */
-#catalogo { padding-top: 2rem; }
-@media (min-width: 768px) { #catalogo { padding-top: 2.5rem; } }
+#catalogo { padding-top: 2rem; padding-bottom: 2rem; }
+@media (min-width: 768px) { #catalogo { padding-top: 2.5rem; padding-bottom: 4rem; } }
 /* Cabecera del catálogo: título centrado arriba, toolbar centrada debajo.
    Siempre en columna (no cambia a fila en pantallas grandes) porque el
    título y la barra de filtros no son pares del mismo tipo — uno es
@@ -19,8 +19,26 @@
 .section-head h2 { font-size: 1.875rem; font-weight: 700; }
 @media (min-width: 640px) { .section-head h2 { font-size: 2.25rem; } }
 
-/* Toolbar: agrupa el botón de categorías, búsqueda y selector de orden en una fila, centrada */
-.toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; justify-content: center; }
+/* Toolbar: agrupa el botón de categorías, búsqueda y selector de orden.
+   Mobile (<640px): grid explícito de 2 filas -- Categorías y Relevancia
+   comparten la fila de arriba en columnas fijas, el buscador va abajo a
+   ancho completo. Se usa grid (no flex-wrap dejado a su suerte) porque el
+   ancho real de un <select> nativo varía bastante entre navegador/SO
+   (iOS Safari le agrega su propio padding interno para la ruedita de
+   selección) -- confiar en que el wrap automático las agrupe bien es
+   frágil y cambia según el dispositivo, como se vio en la práctica.
+   Desktop (>=640px, ver media query junto a .search-bar más abajo):
+   vuelve a una sola fila con los 3 elementos lado a lado. */
+.toolbar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "cat sort" "search search";
+  gap: 0.75rem;
+  align-items: center;
+}
+.category-filter { grid-area: cat; }
+.sort-select { grid-area: sort; width: 100%; }
+.search-bar { grid-area: search; }
 
 /* Búsqueda */
 .search-bar input {
@@ -36,7 +54,16 @@
 }
 .search-bar input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb),0.12); }
 .search-bar input::placeholder { color: var(--text-dim); }
-@media (min-width: 640px) { .search-bar { width: 240px; } }
+/* .search-bar en sí no necesita flex-basis en mobile: el grid del
+   .toolbar de arriba ya la ubica en su propia fila completa vía
+   grid-template-areas ("search search" ocupa las 2 columnas). Acá solo
+   hace falta el ancho fijo para desktop, donde el toolbar vuelve a ser
+   una fila flex. */
+@media (min-width: 640px) {
+  .toolbar { display: flex; flex-wrap: nowrap; justify-content: center; }
+  .sort-select { width: auto; }
+  .search-bar { flex: 0 0 240px; width: 240px; }
+}
 
 /* Selector de orden: mismo lenguaje visual que el input de búsqueda.
    El fondo/color de .sort-select y sus <option> los respetan Chrome,
@@ -64,6 +91,5 @@
 }
 .no-results p { margin-bottom: 1rem; font-size: 1rem; }
 
-.product-grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
-@media (min-width: 640px) { .product-grid { grid-template-columns: repeat(2, 1fr); } }
+.product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; }
 @media (min-width: 1024px) { .product-grid { grid-template-columns: repeat(4, 1fr); } }

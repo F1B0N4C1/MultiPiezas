@@ -181,6 +181,10 @@ function createPriceSelect(p) {
     toggle.className = "price-toggle";
     toggle.setAttribute("aria-haspopup", "listbox");
     toggle.setAttribute("aria-expanded", "false");
+    // Snapshot de p.prices en el momento de pintar: permite que el diffing
+    // de renderProducts() detecte si el Sheet cambió los precios de este
+    // producto entre un render y otro, sin tener que comparar objetos.
+    toggle.dataset.pricesSnapshot = JSON.stringify(p.prices);
 
     if (p.prices.length === 0) {
         toggle.disabled = true;
@@ -204,6 +208,48 @@ function createPriceSelect(p) {
 
     wrap.appendChild(toggle);
     return wrap;
+}
+
+/**
+ * Reconstruye el selector de precio de una card YA existente en el DOM,
+ * para cuando p.prices cambió desde el último render (ver renderProducts).
+ * No alcanza con actualizar el texto del toggle: la cantidad de precios
+ * puede cruzar el umbral 0/1/>1, lo que cambia si el botón está
+ * deshabilitado, si tiene chevron, y si tiene listener de dropdown — por
+ * eso se recrea el bloque .price-select entero en vez de parchear el label.
+ * @param {HTMLElement} card
+ * @param {object} p
+ */
+function refreshPriceSelect(card, p) {
+    // Si el dropdown de este producto está abierto justo cuando llega un
+    // refresh en segundo plano, cerrarlo: el toggle que referencia va a
+    // quedar obsoleto (se reemplaza el nodo).
+    if (openPriceProductId === p.id) closePriceDropdown();
+
+    const footer = card.querySelector(".card-footer");
+    const oldSelect = footer.querySelector(".price-select");
+    const newSelect = createPriceSelect(p);
+    if (oldSelect) {
+        footer.replaceChild(newSelect, oldSelect);
+    } else {
+        footer.appendChild(newSelect);
+    }
+}
+
+/**
+ * Sincroniza la clase "selected", aria-pressed y el check-dot de una card
+ * YA existente en el DOM con el estado de selección actual. No filtra, no
+ * ordena, no pagina — úsala cuando lo único que cambió es la selección de
+ * ESA card puntual (ver toggleProductSelection en features/cart.js).
+ * @param {HTMLElement} card
+ * @param {boolean} isSelected
+ */
+export function syncCardSelectionVisual(card, isSelected) {
+    card.classList.toggle("selected", isSelected);
+    card.setAttribute("aria-pressed", String(isSelected));
+    const checkDot = card.querySelector(".check-dot");
+    checkDot.textContent = "";
+    if (isSelected) checkDot.insertAdjacentHTML("beforeend", ICONS.check.tag);
 }
 
 /**
@@ -429,16 +475,16 @@ export function renderProducts() {
             const wasSelected = card.classList.contains("selected");
 
             if (isSelected !== wasSelected) {
-                card.classList.toggle("selected", isSelected);
-                card.setAttribute("aria-pressed", String(isSelected));
+                syncCardSelectionVisual(card, isSelected);
+            }
 
-                const checkDot = card.querySelector(".check-dot");
-                if (isSelected) {
-                    checkDot.replaceChildren();
-                    checkDot.insertAdjacentHTML("beforeend", ICONS.check.tag);
-                } else {
-                    checkDot.textContent = "";
-                }
+            // Detectar si el Sheet cambió los precios de este producto desde
+            // el último render (ej: refresh en segundo plano de SWR). Sin esto,
+            // una card ya pintada nunca se entera de que sus precios cambiaron.
+            const toggle = card.querySelector(".price-toggle");
+            const pricesSnapshot = JSON.stringify(p.prices);
+            if (toggle && toggle.dataset.pricesSnapshot !== pricesSnapshot) {
+                refreshPriceSelect(card, p);
             }
         } else {
             card = createProductCard(p, state.selected.has(p.id));

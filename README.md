@@ -169,9 +169,11 @@ Todas las constantes del proyecto viven en `js/config/config.js`. El proyecto es
 Los productos viven en un **Google Sheet**: [Abrir Hoja de Cálculo](https://docs.google.com/spreadsheets/d/1XnSq91BKGhaFLzOjVv_HM2m9wQtJlb48DEJDtYSSKcU)
 
 **Encabezados requeridos** (primera fila):
-| id | name | cat | subcat | price | img | desc |
-|----|------|-----|--------|-------|-----|------|
-| Número único | Nombre del producto | `auto` o `moto` | Categoría secundaria | Precio (ej: "Bs 120") | URL de imagen | Breve descripción |
+| id | name | cat | subcat | genuino | japones | alternativo | img | desc |
+|----|------|-----|--------|---------|---------|--------------|-----|------|
+| Número único | Nombre del producto | `auto` o `moto` | Categoría secundaria | Precio Genuino (número, sin símbolos, ej: `18500`) | Precio Japonés | Precio Alternativo | URL de imagen | Breve descripción |
+
+Las 3 columnas de precio son independientes: una fila puede tener solo `genuino`, o las 3, según qué calidades existan para ese repuesto. Una celda vacía simplemente no aparece como opción en el selector de precio del sitio (ver `js/utils/pricing.js`).
 
 **Notas de actualización:**
 - **Instantáneo:** Agregar o editar una fila refleja el cambio en el sitio.
