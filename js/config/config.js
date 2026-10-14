@@ -14,7 +14,7 @@
 export const CONFIG = Object.freeze({
     SHEET_ID: "1XnSq91BKGhaFLzOjVv_HM2m9wQtJlb48DEJDtYSSKcU",
     GOOGLE_API_KEY: "AIzaSyAjiWr2bS1OzOyLlDMRDTYyBwWNOV8JrK4",
-    WHATSAPP_NUMBER: "59173617867",
+    WHATSAPP_NUMBER: "59175238650",
     SHEET_TAB: "InventarioMP",
 });
 
