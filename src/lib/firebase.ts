@@ -36,9 +36,10 @@ let db: Firestore | null = null;
 if (firebaseConfig) {
   app = initializeApp(firebaseConfig);
   auth = getAuth(app);
-  db = firebaseConfig.firestoreDatabaseId
-    ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-    : getFirestore(app);
+  db =
+    firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)'
+      ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+      : getFirestore(app);
 }
 
 export { app, auth, db };

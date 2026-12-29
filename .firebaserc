@@ -1,6 +1,6 @@
 {
   "projects": {
-    "default": "distributed-scheme-w4flp",
-    "production": "distributed-scheme-w4flp"
+    "default": "mcc-multipiezas",
+    "production": "mcc-multipiezas"
   }
 }
