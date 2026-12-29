@@ -17,7 +17,7 @@ Cliente (Navegador) — React + TypeScript + Vite + Tailwind CSS v4
 
 Backend serverless: Firebase
    ├── Firebase Hosting       (CDN global + SSL + SPA rewrites)
-   ├── Cloud Firestore        (base de datos nombrada: multipiezas-db)
+   ├── Cloud Firestore        (base de datos nombrada: (default))
    ├── Firebase Auth          (Google Sign-In para /admin)
    └── Firestore Rules        (acceso mínimo privilegio)
 
@@ -139,7 +139,7 @@ bun run build
 1. Configurá `firebase-applet-config.json` con los datos de tu proyecto y `.firebaserc` con tu `projectId`.
 2. Desplegá las reglas de Firestore con `gcloud`:
    ```bash
-   gcloud alpha firebase security-rules release "cloud.firestore/multipiezas-db" \
+   gcloud alpha firebase security-rules release "cloud.firestore/(default)" \
      --source=firestore.rules --project="TU_PROJECT_ID" --quiet
    ```
 3. Compilá y desplegá el frontend estático (`dist/`) en Firebase Hosting:
