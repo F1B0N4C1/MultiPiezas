@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+
+const STEPS = [
+  {
+    number: 1,
+    title: 'Elegí los repuestos',
+    detail: 'Buscá por nombre, código o categoría y tocá los productos que necesitás.',
+  },
+  {
+    number: 2,
+    title: 'Revisá el pedido',
+    detail: 'Verificá las piezas seleccionadas, la calidad de cada una y agregá tu nombre.',
+  },
+  {
+    number: 3,
+    title: 'Cotizá por WhatsApp',
+    detail: 'Te respondemos con precio, disponibilidad y opciones de envío a todo Bolivia.',
+  },
+] as const;
+
+export function HowItWorks() {
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+  return (
+    <section
+      id="como-funciona"
+      className="mt-6 border-y border-white/5 bg-zinc-900/40 md:mt-14"
+    >
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-14">
+        <h2 className="mb-6 text-center text-3xl font-bold text-text sm:text-4xl md:mb-10">
+          ¿Cómo funciona?
+        </h2>
+
+        {/* Mobile (<768px): acordeón de 1 columna a ancho completo (sin texto aplastado) */}
+        <div className="space-y-3 md:hidden">
+          {STEPS.map((step, idx) => {
+            const isOpen = openIndex === idx;
+            return (
+              <div
+                key={step.number}
+                className={`overflow-hidden rounded-2xl border bg-surface transition ${
+                  isOpen ? 'border-primary' : 'border-border'
+                }`}
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={`step-panel-${step.number}`}
+                  onClick={() => setOpenIndex(isOpen ? null : idx)}
+                  className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left focus-visible:outline-offset-[-2px]"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-lg font-bold text-primary">
+                    {step.number}
+                  </span>
+                  <span className="flex-1 text-base font-bold text-text">{step.title}</span>
+                  <ChevronDown
+                    className={`h-5 w-5 shrink-0 text-text-muted transition-transform ${
+                      isOpen ? 'rotate-180 text-primary' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {isOpen && (
+                  <div id={`step-panel-${step.number}`} className="px-4 pb-4 pl-[4.35rem]">
+                    <p className="text-sm leading-relaxed text-text-muted">{step.detail}</p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop (>=768px): tarjetas estáticas de 3 columnas (sin botones falsos) */}
+        <div className="hidden gap-6 md:grid md:grid-cols-3">
+          {STEPS.map((step) => (
+            <div
+              key={step.number}
+              className="rounded-2xl border border-border bg-surface p-6 transition hover:-translate-y-1 hover:border-primary hover:shadow-xl hover:shadow-black/30"
+            >
+              <div className="mb-3 flex items-center gap-3.5">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-2xl font-bold text-primary">
+                  {step.number}
+                </span>
+                <h3 className="text-lg font-bold text-text">{step.title}</h3>
+              </div>
+              <p className="text-sm leading-relaxed text-text-muted">{step.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

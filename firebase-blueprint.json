@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Public spare part document stored in Firestore. Does NOT contain supplier costs.",
+      "type": "object",
+      "properties": {
+        "legacyId": {
+          "type": "number",
+          "description": "Optional numeric ID imported from legacy Google Sheet."
+        },
+        "name": {
+          "type": "string",
+          "description": "Product name",
+          "maxLength": 160
+        },
+        "codigo": {
+          "type": "string",
+          "description": "OEM or manufacturer part code",
+          "maxLength": 80
+        },
+        "cat": {
+          "type": "string",
+          "description": "Primary category (e.g. auto, moto)",
+          "maxLength": 60
+        },
+        "subcat": {
+          "type": "string",
+          "description": "Secondary category (e.g. Motor, Frenos, Faroles)",
+          "maxLength": 80
+        },
+        "prices": {
+          "type": "object",
+          "description": "Map of optional numeric sale prices per quality tier in BOB (genuino, japones, alternativo)",
+          "properties": {
+            "genuino": { "type": "number" },
+            "japones": { "type": "number" },
+            "alternativo": { "type": "number" }
+          }
+        },
+        "img": {
+          "type": "string",
+          "description": "Optional public ImageKit or HTTP(S) image URL",
+          "maxLength": 2048
+        },
+        "desc": {
+          "type": "string",
+          "description": "Product description / vehicle compatibility",
+          "maxLength": 1000
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the product is visible in the public storefront"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Firestore server timestamp set on creation (immutable)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp updated on every save"
+        }
+      },
+      "required": ["name", "codigo", "cat", "subcat", "prices", "img", "desc", "active", "createdAt", "updatedAt"]
+    },
+    "ProductCost": {
+      "title": "ProductCost",
+      "description": "Private admin-only supplier costs per quality tier linked 1:1 with a Product document ID.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "description": "Matching document ID in /products/{productId} (immutable)",
+          "maxLength": 128
+        },
+        "costs": {
+          "type": "object",
+          "description": "Map of optional numeric acquisition costs per quality tier in BOB (genuino, japones, alternativo)",
+          "properties": {
+            "genuino": { "type": "number" },
+            "japones": { "type": "number" },
+            "alternativo": { "type": "number" }
+          }
+        },
+        "notes": {
+          "type": "string",
+          "description": "Private supplier notes",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Firestore server timestamp set on creation (immutable)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp updated on every save"
+        }
+      },
+      "required": ["productId", "costs", "notes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Publicly readable active catalog items; admin-only writes and reads of inactive items."
+    },
+    "/productCosts/{productId}": {
+      "schema": "ProductCost",
+      "description": "Strictly admin-only private supplier costs per quality tier."
+    }
+  }
+}

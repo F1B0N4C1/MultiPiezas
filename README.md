@@ -1,219 +1,151 @@
-# MultiPiezas — Catálogo de repuestos
+# MultiPiezas — Catálogo de repuestos (v3)
 
-Catálogo online de repuestos para autos y motos en Santa Cruz, Bolivia.
-Los clientes seleccionan productos, verifican el pedido y lo envían directamente por WhatsApp.
-
-**URL:** https://multipiezas.netlify.app
+Catálogo online de repuestos para autos y motos en Santa Cruz, Bolivia, con cotización directa por WhatsApp y panel de administración privado con seguimiento de costos por calidad.
 
 ---
 
-## 🏗️ Arquitectura
+## Arquitectura
 
 ```
-Google Sheets (CMS)
-        ↓
-   Google Sheets API (v4)
-        ↓
-Cliente (Navegador) ← HTML5 + CSS3 + JS Vanilla (ES6 Modules)
-        ↓
-   WhatsApp API (wa.me)
-        ↓
-   Número de negocio
+Cliente (Navegador) — React + TypeScript + Vite + Tailwind CSS v4
+   ├── /        → Catálogo público (lectura de productos activos)
+   │               └── WhatsApp API (wa.me) para cotizaciones
+   └── /admin   → Panel privado (Google Sign-In, solo administrador)
+                   ├── Gestión de repuestos (/products)
+                   ├── Costos privados por calidad (/productCosts)
+                   └── Importación masiva desde CSV (Google Sheets)
+
+Backend serverless: Firebase
+   ├── Firebase Hosting       (CDN global + SSL + SPA rewrites)
+   ├── Cloud Firestore        (base de datos nombrada: multipiezas-db)
+   ├── Firebase Auth          (Google Sign-In para /admin)
+   └── Firestore Rules        (acceso mínimo privilegio)
+
+Imágenes: ImageKit.io (optimización al vuelo con ?tr=w-...,q-...,f-auto)
 ```
 
-**Stack Técnico:**
-- **Frontend:** HTML5, CSS3 (Custom Properties), JavaScript vanilla (módulos ES6).
-- **Datos:** Google Sheets como fuente única de verdad.
-- **SEO:** Datos estructurados JSON-LD (schema.org) generados dinámicamente.
-- **Hospedaje:** Netlify (CI/CD desde GitHub).
-- **Modelo:** 100% estático, 0 backend, 0 servidor.
+---
+
+## Modelo de datos en Firestore
+
+Para evitar exponer costos de adquisición al navegador de los clientes (en Firestore las reglas aplican por documento completo, no por campo), los datos se dividen en dos colecciones vinculadas por el mismo ID:
+
+### 1. `/products/{productId}` (pública solo para `active == true`)
+- `legacyId` *(opcional)*: ID numérico del catálogo original de Google Sheets.
+- `name`: Nombre del repuesto (1–160 caracteres).
+- `codigo`: Código OEM o de fabricante (0–80 caracteres).
+- `cat`: Categoría principal (`auto`, `moto`, etc.).
+- `subcat`: Subcategoría (`Motor`, `Frenos`, `Caja`, `Faroles`, etc.).
+- `prices`: Mapa de precios de venta en Bs. por calidad (`genuino`, `japones`, `alternativo`).
+- `img`: URL pública HTTP(S) de ImageKit o vacío.
+- `desc`: Descripción / compatibilidad vehicular.
+- `active`: `true` si es visible en la tienda, `false` si está pausado.
+- `createdAt`, `updatedAt`: Timestamps del servidor (`createdAt` inmutable).
+
+### 2. `/productCosts/{productId}` (estrictamente solo administrador)
+- `productId`: ID coincidente con `/products/{productId}` (inmutable).
+- `costs`: Mapa de costos privados de adquisición en Bs. por calidad (`genuino`, `japones`, `alternativo`).
+- `notes`: Notas privadas de proveedor.
+- `createdAt`, `updatedAt`: Timestamps del servidor (`createdAt` inmutable).
+
+> **Seguridad:** Ningún usuario sin iniciar sesión ni otra cuenta de Google distinta al administrador autorizado (`cuellar.cuellar.miguel@gmail.com`, con `email_verified == true`) puede leer `productCosts`, ver productos pausados ni modificar datos.
 
 ---
 
-## ⚙️ Optimizaciones Técnicas
-
-A diferencia de un catálogo simple, MultiPiezas implementa varias estrategias de ingeniería para mejorar la UX y el rendimiento:
-
-### ⚡ Rendimiento y UX
-- **DOM Diffing (Renderizado Eficiente):** En `products.js`, el catálogo no se borra y recrea en cada filtro. El sistema compara los IDs de los productos y solo mueve, agrega o elimina los nodos necesarios, evitando saltos visuales y manteniendo el foco del teclado.
-- **Estrategia de Caché (Hybrid Offline):** Implementa un caché en `localStorage` con un **TTL (Time To Live) de 30 minutos**. Si la API de Google falla o el usuario está offline, la app entra en "modo degradado", mostrando los datos guardados y avisando al usuario.
-- **Debounce de Búsqueda:** El input de búsqueda utiliza un debounce de 150ms para evitar disparar renders costosos en cada pulsación de tecla.
-- **Ordenación Inteligente:** Los productos sin precio ("Consultar") se procesan como `-Infinity` internamente, permitiendo que aparezcan primero en orden ascendente y último en descendente sin lógica condicional extra.
-
-### ♿ Accesibilidad y SEO
-- **Focus Trap:** El modal de resumen implementa una trampa de foco, asegurando que la navegación con `Tab` permanezca dentro del diálogo mientras esté abierto.
-- **Soporte de Teclado:** Todas las tarjetas de productos son accesibles vía teclado (`Enter`/`Espacio`).
-- **SEO Semántico:** Generación automática de un objeto `LocalBusiness` en formato JSON-LD, facilitando que Google indexe el negocio y sus ofertas.
-
----
-
-## 📁 Estructura del proyecto
+## Estructura del proyecto
 
 ```
 MultiPiezas/
-├── index.html                      Página principal (estructura HTML)
-│
-├── assets/
-│   └── logo-multipiezas.svg        Logo del sitio (header)
-│
-├── css/                            Estilos (modular)
-│   ├── variables.css               Variables de color, tipografía, etc.
-│   ├── base.css                    Estilos base (reset, body, etc.)
-│   ├── layout.css                  Grid, flexbox, contenedor
-│   ├── responsive.css              Media queries
-│   └── components/
-│       ├── header.css              Encabezado y navegación
-│       ├── hero.css                Sección hero
-│       ├── catalog.css             Sección de catálogo
-│       ├── category-filter.css     Panel de filtro por categoría/subcategoría
-│       ├── cards.css               Tarjetas de productos
-│       ├── pagination.css          Controles anterior/siguiente del catálogo
-│       ├── steps.css               Sección "Cómo funciona"
-│       ├── modal.css               Modal de carrito
-│       ├── footer.css              Pie de página
-│       └── whatsapp.css            Botón flotante WhatsApp
-│
-├── js/                             Lógica de aplicación (modular)
-│   ├── main.js                     Punto de entrada (carga Sheets, inicia UI)
-│   │
-│   ├── config/
-│   │   └── config.js               Constantes: SHEET_ID, API_KEY, WHATSAPP_NUMBER, SHEET_TAB
-│   │
-│   ├── services/
-│   │   └── googleSheets.js         Fetch productos desde Google Sheets API (con Retry Logic)
-│   │
-│   ├── state/
-│   │   └── appState.js             Estado compartido y persistencia en localStorage
-│   │
-│   ├── features/
-│   │   ├── cart.js                 Lógica de selección de productos
-│   │   └── whatsapp.js             Construcción y envío de mensajes por WhatsApp
-│   │
-│   ├── ui/
-│   │   ├── products.js             Renderizado optimizado de grilla de catálogo
-│   │   ├── filters.js              Filtros por categoría y subcategoría
-│   │   ├── search.js               Búsqueda de productos (con debounce)
-│   │   ├── sort.js                 Selector de orden (nombre/precio)
-│   │   ├── pagination.js           Controles anterior/siguiente del catálogo
-│   │   └── modal.js                Modal de resumen (con focus trap)
-│   │
-│   └── utils/
-│       ├── dom.js                  Selectores y referencias al DOM
-│       ├── format.js               Normalización de texto y precios
-│       ├── schema.js               Generador de JSON-LD (SEO)
-│       └── helpers.js              Funciones utilitarias
-│
-├── manifest.json                   Configuración PWA (instalable en móvil)
-├── favicon.svg                     Icono del sitio
-│
-├── .gitignore                      Archivos a no commitear
-└── README.md                       Este archivo
+├── index.html                        Punto de entrada HTML
+├── firebase.json                     Configuración de Firebase Hosting y Firestore Rules
+├── firebase-blueprint.json           Esquema de colecciones Firestore
+├── firebase-applet-config.example.json Plantilla de configuración web de Firebase
+├── firestore.rules                   Reglas de seguridad (mínimo privilegio)
+├── eslint.config.js                  Linting de reglas de seguridad
+├── public/
+│   ├── logo-multipiezas.svg          Logo SVG recortado (sin desborde en header)
+│   ├── favicon.svg                   Ícono SVG
+│   ├── icon-192.png / icon-512.png   Íconos PWA optimizados
+│   ├── manifest.json                 Manifiesto PWA
+│   ├── robots.txt                    Bloquea indexación de /admin
+│   └── sitemap.xml                   Sitemap del sitio
+├── scripts/
+│   └── import-sheet.mjs              Script CLI de migración desde CSV de Google Sheets
+└── src/
+    ├── config/constants.ts           WhatsApp, admin email, calidades y caché
+    ├── types/product.ts              Tipos TypeScript estrictos
+    ├── lib/
+    │   ├── firebase.ts               Inicialización segura del SDK de Firebase
+    │   └── firestoreErrors.ts        Manejo estructurado de errores de permisos
+    ├── services/productsService.ts   Lecturas, escrituras atómicas (writeBatch) e importación
+    ├── context/AuthContext.tsx       Google Sign-In (signInWithPopup + fallback)
+    ├── hooks/
+    │   ├── useCatalog.ts             Caché independiente con TTL de 30 min (stale-while-revalidate)
+    │   └── useCart.ts                Carrito persistente desacoplado del caché de productos
+    ├── utils/
+    │   ├── format.ts                 Normalización, formato Bs. y parseo decimal/miles
+    │   ├── pricing.ts                Tier activo y cálculo de margen por calidad
+    │   ├── imagekit.ts               Limpieza y optimización de URLs de ImageKit
+    │   ├── whatsapp.ts               Constructor de mensajes respetando límite seguro
+    │   ├── csvParser.ts              Parser RFC-4180 para CSVs de Google Sheets
+    │   ├── schema.ts                 JSON-LD AutoPartsStore para SEO
+    │   └── __tests__/                Pruebas unitarias (Vitest)
+    ├── components/                   Componentes públicos de la tienda y modal de carrito
+    │   └── admin/                    Formularios de producto/costos e importador CSV
+    └── pages/
+        ├── CatalogPage.tsx           Tienda pública (/)
+        └── AdminPage.tsx             Panel de administración lazy-loaded (/admin)
 ```
 
 ---
 
-## 🚀 Desarrollo local
+## Desarrollo local
 
-### Requisitos
-- Navegador moderno (Chrome, Firefox, Safari, Edge)
-- Editor de código (VS Code recomendado)
-- Git (para clonar el repo)
-
-### Clonar y abrir
+Requisitos: Node.js 22+ y `npm` o `bun`.
 
 ```bash
-git clone https://github.com/MCC-Coder/MultiPiezas.git
-cd MultiPiezas
-```
+# 1. Instalar dependencias
+bun install   # o: npm install
 
-Luego, elige una opción:
+# 2. Copiar configuración real de Firebase (no se commitea al repo)
+cp firebase-applet-config.example.json firebase-applet-config.json
 
-**Opción A — Live Server (recomendado en VS Code)**
-1. Instala extensión "Live Server" en VS Code
-2. Haz clic derecho en `index.html` $\rightarrow$ "Open with Live Server"
-3. Se abre automáticamente en `http://localhost:5500`
+# 3. Levantar servidor de desarrollo
+bun run dev   # o: npm run dev
 
-**Opción B — Abrir directamente**
-1. Haz doble clic en `index.html`
-2. Se abre en tu navegador por defecto
+# 4. Ejecutar pruebas unitarias y linting de reglas
+bun run test
+bun run lint:rules
 
-**Opción C — Servidor HTTP simple**
-```bash
-# Con Python 3
-python3 -m http.server 8080
-# Luego: http://localhost:8080
-
-# Con Node.js (si tienes npx)
-npx http-server -p 8080
+# 5. Compilar para producción (dist/)
+bun run build
 ```
 
 ---
 
-## 🔧 Configuración
+## Migración de datos desde Google Sheets (`InventarioMP`)
 
-Todas las constantes del proyecto viven en `js/config/config.js`. El proyecto es 100% estático, se edita ese archivo directamente.
-
-| Constante | Qué es | Valor por defecto si falta |
-|---|---|---|
-| `SHEET_ID` | ID del Google Sheet (de la URL) | Requerido, sin fallback |
-| `GOOGLE_API_KEY` | API key de Google Cloud (Sheets API v4) | Requerido, sin fallback |
-| `WHATSAPP_NUMBER` | Número de WhatsApp del negocio, sin símbolos | Requerido, sin fallback |
-| `SHEET_TAB` | Nombre de la pestaña del Sheet a leer | `"InventarioMP"` si se omite |
-
-**Protección de la API Key:** está restringida por HTTP referrer en Google Cloud Console (solo acepta pedidos desde `multipiezas.netlify.app` y los orígenes de desarrollo local autorizados).
+1. Exportá tu hoja como `.csv`.
+2. Podés validar la limpieza de filas desde la terminal:
+   ```bash
+   node scripts/import-sheet.mjs ruta/al/archivo.csv --dry-run
+   ```
+3. Para cargar los productos en Firestore, iniciá sesión en `/admin`, hacé clic en **Importar CSV**, revisá la vista previa y confirmá. El importador es idempotente (`legacy-N`), omite filas vacías, limpia URLs inválidas como `.` y acepta columnas opcionales `cost_genuino`, `cost_japones`, `cost_alternativo` y `cost_notes`.
 
 ---
 
-## 📋 Gestión del Catálogo (Google Sheets)
+## Despliegue en Firebase Hosting
 
-Los productos viven en un **Google Sheet**: [Abrir Hoja de Cálculo](https://docs.google.com/spreadsheets/d/1XnSq91BKGhaFLzOjVv_HM2m9wQtJlb48DEJDtYSSKcU)
-
-**Encabezados requeridos** (primera fila):
-| id | name | cat | subcat | genuino | japones | alternativo | img | desc |
-|----|------|-----|--------|---------|---------|--------------|-----|------|
-| Número único | Nombre del producto | `auto` o `moto` | Categoría secundaria | Precio Genuino (número, sin símbolos, ej: `18500`) | Precio Japonés | Precio Alternativo | URL de imagen | Breve descripción |
-
-Las 3 columnas de precio son independientes: una fila puede tener solo `genuino`, o las 3, según qué calidades existan para ese repuesto. Una celda vacía simplemente no aparece como opción en el selector de precio del sitio (ver `js/utils/pricing.js`).
-
-**Notas de actualización:**
-- **Instantáneo:** Agregar o editar una fila refleja el cambio en el sitio.
-- **Caché:** Debido al TTL de 30 min, los cambios pueden tardar en verse en el mismo navegador. Para forzar la actualización: borrar localStorage o abrir en modo incógnito.
-- **Imágenes:** Deben ser URLs públicas (ImageKit, imgur, etc.).
-
----
-
-## 🚢 Deploy
-
-### Deploys automáticos
-Cada vez que hagas `git push` a `main`, Netlify despliega el sitio automáticamente en `https://multipiezas.netlify.app`.
-
-### Workflow sugerido
-```bash
-# 1. Crear rama
-git checkout -b feature/nueva-funcionalidad
-# 2. Cambios, commits y push
-git add .
-git commit -m "feat: descripción del cambio"
-git push origin feature/nueva-funcionalidad
-# 3. Merge a main via PR en GitHub
-# 4. Netlify despliega automáticamente
-```
-
----
-
-## 📊 Rendimiento y Seguridad
-
-- **Peso:** ~200 KB totales (HTML + CSS + JS).
-- **Librerías:** 0 dependencias externas (JS vanilla puro).
-- **Velocidad:** < 2s de carga en condiciones normales.
-- **Seguridad:** HTTPS forzado por Netlify y restricción de Referrer en API Key.
-- **PWA:** Instalable en dispositivos móviles vía `manifest.json`.
-
----
-
-## 📝 Notas para desarrolladores
-
-- **Modularidad:** Cada carpeta en `js/` tiene responsabilidad única.
-- **Sin Build Step:** No requiere Webpack, Vite o Babel. Corre nativamente en navegadores modernos.
-- **Estado:** `appState.js` es la fuente única de verdad. Cualquier cambio en la selección debe disparar `notifySelectionChanged()` en `cart.js`.
-- **Dependencias Circulares:** Existen importaciones circulares intencionales entre `ui/products.js` $\leftrightarrow$ `features/cart.js` y `ui/modal.js` $\leftrightarrow$ `features/cart.js`. Están documentadas en los archivos y son seguras ya que se resuelven en runtime durante eventos, no en la evaluación inicial.
+1. Configurá `firebase-applet-config.json` con los datos de tu proyecto y `.firebaserc` con tu `projectId`.
+2. Desplegá las reglas de Firestore con `gcloud`:
+   ```bash
+   gcloud alpha firebase security-rules release "cloud.firestore/multipiezas-db" \
+     --source=firestore.rules --project="TU_PROJECT_ID" --quiet
+   ```
+3. Compilá y desplegá el frontend estático (`dist/`) en Firebase Hosting:
+   ```bash
+   bun run build
+   npx -y firebase-tools@latest login
+   npx -y firebase-tools@latest deploy --only hosting
+   ```
+4. Actualizá `public/robots.txt` y `public/sitemap.xml` con tu URL final `.web.app` y asegurate de que ese dominio esté autorizado en **Firebase Auth → Authorized domains**.

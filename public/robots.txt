@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+
+Sitemap: https://distributed-scheme-w4flp.web.app/sitemap.xml
