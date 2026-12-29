@@ -42,7 +42,12 @@ function normalizeProductPayload(input: ProductInput): Record<string, unknown> {
     desc: cleanSpaces(input.desc).slice(0, 1000),
     active: Boolean(input.active),
   };
-  if (typeof input.legacyId === 'number' && Number.isFinite(input.legacyId) && input.legacyId >= 0) {
+  if (
+    typeof input.legacyId === 'number' &&
+    Number.isFinite(input.legacyId) &&
+    input.legacyId >= 0 &&
+    input.legacyId <= 10_000_000
+  ) {
     payload.legacyId = Math.floor(input.legacyId);
   }
   return payload;
@@ -208,13 +213,22 @@ export async function deleteProductWithCost(id: string): Promise<void> {
 }
 
 /**
- * Importación en lotes (<= 200 items / 400 operaciones por writeBatch).
- * Usa IDs determinísticos (legacy-N) para que re-importar no genere duplicados.
+ * Importación en lotes (<= 15 items por writeBatch para respetar el límite de
+ * 20 llamadas existsAfter() de Firestore). Deduplica y usa IDs determinísticos
+ * (legacy-N) para que re-importar no genere duplicados ni sobrescriba createdAt.
  */
 export async function batchImportProducts(rows: ParsedImportRow[]): Promise<number> {
   const firestore = ensureDb();
-  const chunkSize = 200;
+  // Máximo 15 por lote para no superar el límite duro de 20 llamadas existsAfter() por writeBatch en Firestore.
+  const chunkSize = 15;
   let imported = 0;
+
+  // Deduplica por docId conservando la última aparición para evitar colisiones de createdAt entre lotes.
+  const dedupedById = new Map<string, ParsedImportRow>();
+  for (const row of rows) {
+    dedupedById.set(row.docId, row);
+  }
+  const uniqueRows = [...dedupedById.values()];
 
   try {
     const [existingProductsSnap, existingCostsSnap] = await Promise.all([
@@ -224,8 +238,8 @@ export async function batchImportProducts(rows: ParsedImportRow[]): Promise<numb
     const existingProductIds = new Set(existingProductsSnap.docs.map((d) => d.id));
     const existingCostIds = new Set(existingCostsSnap.docs.map((d) => d.id));
 
-    for (let i = 0; i < rows.length; i += chunkSize) {
-      const chunk = rows.slice(i, i + chunkSize);
+    for (let i = 0; i < uniqueRows.length; i += chunkSize) {
+      const chunk = uniqueRows.slice(i, i + chunkSize);
       const batch = writeBatch(firestore);
 
       for (const row of chunk) {
@@ -243,6 +257,7 @@ export async function batchImportProducts(rows: ParsedImportRow[]): Promise<numb
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+          existingProductIds.add(row.docId);
         }
 
         if (row.hasCosts) {
@@ -260,6 +275,7 @@ export async function batchImportProducts(rows: ParsedImportRow[]): Promise<numb
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
+            existingCostIds.add(row.docId);
           }
         }
       }

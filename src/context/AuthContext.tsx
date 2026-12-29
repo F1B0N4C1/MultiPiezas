@@ -58,7 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isAdmin = useMemo(() => {
     if (!user || !user.email) return false;
-    return user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase() && user.emailVerified;
+    const hasGoogleProvider = user.providerData.some((p) => p.providerId === 'google.com');
+    return (
+      user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase() &&
+      user.emailVerified &&
+      hasGoogleProvider
+    );
   }, [user]);
 
   const signInWithGoogle = useCallback(async () => {

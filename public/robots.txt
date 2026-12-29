@@ -2,5 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-# Actualizar con el dominio final .web.app una vez desplegado en Firebase Hosting
-# Sitemap: https://TU-PROYECTO.web.app/sitemap.xml
+Sitemap: https://distributed-scheme-w4flp.web.app/sitemap.xml

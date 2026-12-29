@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Actualizar <loc> con el dominio final .web.app una vez desplegado en Firebase Hosting -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://multipiezas.netlify.app/</loc>
+    <loc>https://distributed-scheme-w4flp.web.app/</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>

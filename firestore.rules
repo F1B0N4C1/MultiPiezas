@@ -1,36 +1,37 @@
 rules_version = '2';
 
 // Assumed Data Model:
-// 1. Collection /products/{productId} (ID: legacy-{N} or auto-ID):
-//    - legacyId: number (optional, 0..10000000)
-//    - name: string (required, 1..160 chars)
+// 1. Collection /products/{productId} (ID: 1..128 chars, legacy-{N} or auto-ID):
+//    - legacyId: int (optional, 0..10000000)
+//    - name: string (required, trimmed 1..160 chars)
 //    - codigo: string (required, 0..80 chars)
-//    - cat: string (required, 1..60 chars)
-//    - subcat: string (required, 1..80 chars)
+//    - cat: string (required, trimmed 1..60 chars)
+//    - subcat: string (required, trimmed 1..80 chars)
 //    - prices: map (required, only keys genuino|japones|alternativo, numeric 0..10000000)
-//    - img: string (required, 0..2048 chars, empty or http(s):// URL)
+//    - img: string (required, 0..2048 chars, empty or http(s):// URL with non-empty host and no whitespace)
 //    - desc: string (required, 0..1000 chars)
 //    - active: bool (required)
-//    - createdAt: timestamp (required, immutable on update)
-//    - updatedAt: timestamp (required)
+//    - createdAt: timestamp (required, == request.time on create, immutable on update)
+//    - updatedAt: timestamp (required, == request.time on create and update)
 //
-// 2. Collection /productCosts/{productId} (ID matches /products/{productId}):
-//    - productId: string (required, must equal document ID, immutable on update)
+// 2. Collection /productCosts/{productId} (ID matches an existing /products/{productId}):
+//    - productId: string (required, 1..128 chars, must equal document ID, immutable on update)
 //    - costs: map (required, only keys genuino|japones|alternativo, numeric 0..10000000)
 //    - notes: string (required, 0..1000 chars)
-//    - createdAt: timestamp (required, immutable on update)
-//    - updatedAt: timestamp (required)
+//    - createdAt: timestamp (required, == request.time on create, immutable on update)
+//    - updatedAt: timestamp (required, == request.time on create and update)
 //
 // Access Matrix:
 // - /products/{productId}:
-//   - get, list: public if resource.data.active == true, or admin
-//   - create: admin only, validated via isValidProduct
-//   - update: admin only, validated via isValidProduct, createdAt immutable
+//   - get: admin, or public when resource != null && resource.data.active == true
+//   - list: admin, or public when resource.data.active == true
+//   - create: admin only, productId 1..128 chars, validated via isValidProduct, server timestamps == request.time
+//   - update: admin only, validated via isValidProduct, createdAt immutable, updatedAt == request.time
 //   - delete: admin only
 // - /productCosts/{productId}:
 //   - get, list: admin only (contains private supplier costs and notes)
-//   - create: admin only, validated via isValidProductCost
-//   - update: admin only, validated via isValidProductCost, productId & createdAt immutable
+//   - create: admin only, matching /products/{productId} existsAfter, validated via isValidProductCost, server timestamps == request.time
+//   - update: admin only, validated via isValidProductCost, productId & createdAt immutable, updatedAt == request.time
 //   - delete: admin only
 // - All other paths: default deny
 
@@ -42,16 +43,19 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated()
-        && request.auth.token.email == 'cuellar.cuellar.miguel@gmail.com'
-        && request.auth.token.email_verified == true;
+        && request.auth.token.get('email', '') is string
+        && request.auth.token.get('email', '').lower() == 'cuellar.cuellar.miguel@gmail.com'
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('firebase', {}) is map
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com';
     }
 
-    function hasRequiredFields(fields) {
-      return request.resource.data.keys().hasAll(fields);
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
     }
 
-    function hasOnlyAllowedFields(fields) {
-      return request.resource.data.keys().hasOnly(fields);
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
     }
 
     function areImmutableFieldsUnchanged(fields) {
@@ -61,7 +65,7 @@ service cloud.firestore {
     function isValidOptionalUrl(url) {
       return url is string
         && url.size() <= 2048
-        && (url == '' || url.matches('^https://.*') || url.matches('^http://.*'));
+        && (url == '' || url.matches('^https?://[^\\s/]+\\S*$'));
     }
 
     function isValidTierValue(tierMap, key) {
@@ -78,7 +82,7 @@ service cloud.firestore {
     }
 
     function isValidProduct(data) {
-      return hasRequiredFields([
+      return hasRequiredFields(data, [
         'name',
         'codigo',
         'cat',
@@ -90,7 +94,7 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ])
-      && hasOnlyAllowedFields([
+      && hasOnlyAllowedFields(data, [
         'legacyId',
         'name',
         'codigo',
@@ -103,11 +107,11 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ])
-      && (!('legacyId' in data) || (data.legacyId is number && data.legacyId >= 0 && data.legacyId <= 10000000))
-      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && (!('legacyId' in data) || (data.legacyId is int && data.legacyId >= 0 && data.legacyId <= 10000000))
+      && data.name is string && data.name.size() <= 160 && data.name.trim().size() >= 1
       && data.codigo is string && data.codigo.size() <= 80
-      && data.cat is string && data.cat.size() >= 1 && data.cat.size() <= 60
-      && data.subcat is string && data.subcat.size() >= 1 && data.subcat.size() <= 80
+      && data.cat is string && data.cat.size() <= 60 && data.cat.trim().size() >= 1
+      && data.subcat is string && data.subcat.size() <= 80 && data.subcat.trim().size() >= 1
       && isValidTierMap(data.prices)
       && isValidOptionalUrl(data.img)
       && data.desc is string && data.desc.size() <= 1000
@@ -117,14 +121,14 @@ service cloud.firestore {
     }
 
     function isValidProductCost(data, productId) {
-      return hasRequiredFields([
+      return hasRequiredFields(data, [
         'productId',
         'costs',
         'notes',
         'createdAt',
         'updatedAt'
       ])
-      && hasOnlyAllowedFields([
+      && hasOnlyAllowedFields(data, [
         'productId',
         'costs',
         'notes',
@@ -142,20 +146,34 @@ service cloud.firestore {
     }
 
     match /products/{productId} {
-      allow get, list: if resource.data.active == true || isAdmin();
-      allow create: if isAdmin() && isValidProduct(request.resource.data);
-      allow update: if isAdmin()
+      allow get: if isAdmin() || (resource != null && resource.data.get('active', false) == true);
+      allow list: if isAdmin() || resource.data.active == true;
+      allow create: if isAdmin()
+        && productId.size() >= 1
+        && productId.size() <= 128
         && isValidProduct(request.resource.data)
-        && areImmutableFieldsUnchanged(['createdAt']);
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin()
+        && productId.size() >= 1
+        && productId.size() <= 128
+        && isValidProduct(request.resource.data)
+        && areImmutableFieldsUnchanged(['createdAt'])
+        && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
     }
 
     match /productCosts/{productId} {
       allow get, list: if isAdmin();
-      allow create: if isAdmin() && isValidProductCost(request.resource.data, productId);
+      allow create: if isAdmin()
+        && isValidProductCost(request.resource.data, productId)
+        && existsAfter(/databases/$(database)/documents/products/$(productId))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
       allow update: if isAdmin()
         && isValidProductCost(request.resource.data, productId)
-        && areImmutableFieldsUnchanged(['productId', 'createdAt']);
+        && areImmutableFieldsUnchanged(['productId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
     }
 
