@@ -1,0 +1,166 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection /products/{productId} (ID: legacy-{N} or auto-ID):
+//    - legacyId: number (optional, 0..10000000)
+//    - name: string (required, 1..160 chars)
+//    - codigo: string (required, 0..80 chars)
+//    - cat: string (required, 1..60 chars)
+//    - subcat: string (required, 1..80 chars)
+//    - prices: map (required, only keys genuino|japones|alternativo, numeric 0..10000000)
+//    - img: string (required, 0..2048 chars, empty or http(s):// URL)
+//    - desc: string (required, 0..1000 chars)
+//    - active: bool (required)
+//    - createdAt: timestamp (required, immutable on update)
+//    - updatedAt: timestamp (required)
+//
+// 2. Collection /productCosts/{productId} (ID matches /products/{productId}):
+//    - productId: string (required, must equal document ID, immutable on update)
+//    - costs: map (required, only keys genuino|japones|alternativo, numeric 0..10000000)
+//    - notes: string (required, 0..1000 chars)
+//    - createdAt: timestamp (required, immutable on update)
+//    - updatedAt: timestamp (required)
+//
+// Access Matrix:
+// - /products/{productId}:
+//   - get, list: public if resource.data.active == true, or admin
+//   - create: admin only, validated via isValidProduct
+//   - update: admin only, validated via isValidProduct, createdAt immutable
+//   - delete: admin only
+// - /productCosts/{productId}:
+//   - get, list: admin only (contains private supplier costs and notes)
+//   - create: admin only, validated via isValidProductCost
+//   - update: admin only, validated via isValidProductCost, productId & createdAt immutable
+//   - delete: admin only
+// - All other paths: default deny
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'cuellar.cuellar.miguel@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string
+        && url.size() <= 2048
+        && (url == '' || url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidTierValue(tierMap, key) {
+      return !(key in tierMap)
+        || (tierMap[key] is number && tierMap[key] >= 0 && tierMap[key] <= 10000000);
+    }
+
+    function isValidTierMap(tierMap) {
+      return tierMap is map
+        && tierMap.keys().hasOnly(['genuino', 'japones', 'alternativo'])
+        && isValidTierValue(tierMap, 'genuino')
+        && isValidTierValue(tierMap, 'japones')
+        && isValidTierValue(tierMap, 'alternativo');
+    }
+
+    function isValidProduct(data) {
+      return hasRequiredFields([
+        'name',
+        'codigo',
+        'cat',
+        'subcat',
+        'prices',
+        'img',
+        'desc',
+        'active',
+        'createdAt',
+        'updatedAt'
+      ])
+      && hasOnlyAllowedFields([
+        'legacyId',
+        'name',
+        'codigo',
+        'cat',
+        'subcat',
+        'prices',
+        'img',
+        'desc',
+        'active',
+        'createdAt',
+        'updatedAt'
+      ])
+      && (!('legacyId' in data) || (data.legacyId is number && data.legacyId >= 0 && data.legacyId <= 10000000))
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.codigo is string && data.codigo.size() <= 80
+      && data.cat is string && data.cat.size() >= 1 && data.cat.size() <= 60
+      && data.subcat is string && data.subcat.size() >= 1 && data.subcat.size() <= 80
+      && isValidTierMap(data.prices)
+      && isValidOptionalUrl(data.img)
+      && data.desc is string && data.desc.size() <= 1000
+      && data.active is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidProductCost(data, productId) {
+      return hasRequiredFields([
+        'productId',
+        'costs',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ])
+      && hasOnlyAllowedFields([
+        'productId',
+        'costs',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.productId is string
+      && data.productId.size() >= 1
+      && data.productId.size() <= 128
+      && data.productId == productId
+      && isValidTierMap(data.costs)
+      && data.notes is string && data.notes.size() <= 1000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /products/{productId} {
+      allow get, list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin() && isValidProduct(request.resource.data);
+      allow update: if isAdmin()
+        && isValidProduct(request.resource.data)
+        && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /productCosts/{productId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidProductCost(request.resource.data, productId);
+      allow update: if isAdmin()
+        && isValidProductCost(request.resource.data, productId)
+        && areImmutableFieldsUnchanged(['productId', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

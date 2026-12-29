@@ -1,7 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.playwright-cli/
+.firebase/
+*.log
 desktop.ini
 Thumbs.db
 .DS_Store
-*.log
-.env.local
-.env.*.local
 .tmp.driveupload
+firebase-applet-config.json
