@@ -9,6 +9,7 @@ interface PriceSelectProps {
   product: Product;
   selectedTier: Record<string, PriceTierKey>;
   onSelectTier: (productId: string, tier: PriceTierKey) => void;
+  onEnsureSelected?: (productId: string) => void;
 }
 
 interface MenuPosition {
@@ -20,7 +21,12 @@ interface MenuPosition {
 const MOBILE_MEDIA = '(max-width: 639px)';
 const SCROLL_CLOSE_THRESHOLD_PX = 16;
 
-export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelectProps) {
+export function PriceSelect({
+  product,
+  selectedTier,
+  onSelectTier,
+  onEnsureSelected,
+}: PriceSelectProps) {
   const [open, setOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.matchMedia(MOBILE_MEDIA).matches
@@ -34,6 +40,11 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
   const activeTier = getActiveTier(product, selectedTier);
   const chosenKey = selectedTier[product.id];
   const hasChosen = Boolean(chosenKey && entries.some((entry) => entry.key === chosenKey));
+
+  const subtitleParts: string[] = [];
+  if (product.codigo) subtitleParts.push(`Cód: ${product.codigo}`);
+  if (product.desc) subtitleParts.push(product.desc);
+  const sheetSubtitle = subtitleParts.join(' · ');
 
   const computePosition = useCallback(() => {
     const toggle = toggleRef.current;
@@ -112,6 +123,13 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
     };
   }, [open, computePosition]);
 
+  const handleChooseTier = (tierKey: PriceTierKey) => {
+    onSelectTier(product.id, tierKey);
+    onEnsureSelected?.(product.id);
+    setOpen(false);
+    toggleRef.current?.focus();
+  };
+
   if (entries.length === 0) {
     return (
       <div className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm font-semibold text-text-muted">
@@ -182,12 +200,17 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
                   aria-label={`Calidades para ${product.name}`}
                   className="w-full rounded-t-2xl border-t border-white/15 bg-surface-elevated p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl animate-slide-up"
                 >
-                  <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="mb-3 flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
                         Elegí calidad
                       </p>
                       <p className="truncate text-sm font-bold text-text">{product.name}</p>
+                      {sheetSubtitle && (
+                        <p className="mt-0.5 line-clamp-1 text-xs text-text-muted">
+                          {sheetSubtitle}
+                        </p>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -208,11 +231,7 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
                           type="button"
                           role="option"
                           aria-selected={isSelected}
-                          onClick={() => {
-                            onSelectTier(product.id, tier.key);
-                            setOpen(false);
-                            toggleRef.current?.focus();
-                          }}
+                          onClick={() => handleChooseTier(tier.key)}
                           className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-base transition ${
                             isSelected
                               ? 'border-white/25 bg-white/10 font-bold text-white'
@@ -250,11 +269,7 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
                       type="button"
                       role="option"
                       aria-selected={isSelected}
-                      onClick={() => {
-                        onSelectTier(product.id, tier.key);
-                        setOpen(false);
-                        toggleRef.current?.focus();
-                      }}
+                      onClick={() => handleChooseTier(tier.key)}
                       className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${
                         isSelected
                           ? 'bg-white/10 font-bold text-white'

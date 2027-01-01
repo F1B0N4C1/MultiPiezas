@@ -1,11 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CART_STORAGE_KEY } from '../config/constants';
 import type { PersistedCart, PriceTierKey, Product } from '../types/product';
 
-function readPersistedCart(): PersistedCart {
+const MIN_QUANTITY = 1;
+const MAX_QUANTITY = 999;
+
+function clampQuantity(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return MIN_QUANTITY;
+  return Math.max(MIN_QUANTITY, Math.min(MAX_QUANTITY, Math.floor(value)));
+}
+
+function readPersistedCart(): Required<PersistedCart> {
   try {
     const raw = localStorage.getItem(CART_STORAGE_KEY);
-    if (!raw) return { selected: [], selectedTier: {} };
+    if (!raw) return { selected: [], selectedTier: {}, quantities: {} };
     const parsed = JSON.parse(raw) as Partial<PersistedCart>;
     const selected = Array.isArray(parsed.selected)
       ? parsed.selected.filter((id): id is string => typeof id === 'string')
@@ -18,13 +26,22 @@ function readPersistedCart(): PersistedCart {
         }
       }
     }
-    return { selected, selectedTier };
+    const quantities: Record<string, number> = {};
+    if (parsed.quantities && typeof parsed.quantities === 'object') {
+      for (const [k, v] of Object.entries(parsed.quantities)) {
+        const clamped = clampQuantity(v);
+        if (clamped >= MIN_QUANTITY) {
+          quantities[k] = clamped;
+        }
+      }
+    }
+    return { selected, selectedTier, quantities };
   } catch {
-    return { selected: [], selectedTier: {} };
+    return { selected: [], selectedTier: {}, quantities: {} };
   }
 }
 
-function writePersistedCart(cart: PersistedCart): void {
+function writePersistedCart(cart: Required<PersistedCart>): void {
   try {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
   } catch {
@@ -37,13 +54,13 @@ function writePersistedCart(cart: PersistedCart): void {
  * tocar el carrito o elegir una calidad NUNCA reinicia el TTL de los productos.
  */
 export function useCart(products: Product[]) {
-  const [cart, setCart] = useState<PersistedCart>(() => readPersistedCart());
+  const [cart, setCart] = useState<Required<PersistedCart>>(() => readPersistedCart());
 
   useEffect(() => {
     writePersistedCart(cart);
   }, [cart]);
 
-  // Limpia IDs y calidades huérfanas cuando el catálogo se actualiza.
+  // Limpia IDs, calidades y cantidades huérfanas cuando el catálogo se actualiza.
   useEffect(() => {
     if (products.length === 0) return;
     const byId = new Map(products.map((p) => [p.id, p]));
@@ -51,6 +68,7 @@ export function useCart(products: Product[]) {
     setCart((prev) => {
       const nextSelected = prev.selected.filter((id) => byId.has(id));
       const nextTiers: Record<string, PriceTierKey> = {};
+      const nextQuantities: Record<string, number> = {};
       let changed = nextSelected.length !== prev.selected.length;
 
       for (const [id, tierKey] of Object.entries(prev.selectedTier)) {
@@ -62,16 +80,44 @@ export function useCart(products: Product[]) {
         }
       }
 
+      for (const [id, qty] of Object.entries(prev.quantities)) {
+        if (byId.has(id) && nextSelected.includes(id)) {
+          nextQuantities[id] = clampQuantity(qty);
+        } else {
+          changed = true;
+        }
+      }
+
       if (!changed) return prev;
-      return { selected: nextSelected, selectedTier: nextTiers };
+      return { selected: nextSelected, selectedTier: nextTiers, quantities: nextQuantities };
     });
   }, [products]);
 
   const toggleProduct = useCallback((id: string) => {
     setCart((prev) => {
       const exists = prev.selected.includes(id);
-      const selected = exists ? prev.selected.filter((item) => item !== id) : [...prev.selected, id];
-      return { ...prev, selected };
+      if (exists) {
+        const selected = prev.selected.filter((item) => item !== id);
+        const quantities = { ...prev.quantities };
+        delete quantities[id];
+        return { ...prev, selected, quantities };
+      }
+      return {
+        ...prev,
+        selected: [...prev.selected, id],
+        quantities: { ...prev.quantities, [id]: prev.quantities[id] ?? 1 },
+      };
+    });
+  }, []);
+
+  const ensureSelected = useCallback((id: string) => {
+    setCart((prev) => {
+      if (prev.selected.includes(id)) return prev;
+      return {
+        ...prev,
+        selected: [...prev.selected, id],
+        quantities: { ...prev.quantities, [id]: prev.quantities[id] ?? 1 },
+      };
     });
   }, []);
 
@@ -82,15 +128,32 @@ export function useCart(products: Product[]) {
     }));
   }, []);
 
-  const clearCart = useCallback(() => {
-    setCart((prev) => ({ ...prev, selected: [] }));
+  const setQuantity = useCallback((id: string, qty: number) => {
+    const nextQty = clampQuantity(qty);
+    setCart((prev) => ({
+      ...prev,
+      quantities: { ...prev.quantities, [id]: nextQty },
+    }));
   }, []);
+
+  const clearCart = useCallback(() => {
+    setCart((prev) => ({ ...prev, selected: [], quantities: {} }));
+  }, []);
+
+  const totalUnits = useMemo(
+    () => cart.selected.reduce((sum, id) => sum + (cart.quantities[id] ?? 1), 0),
+    [cart.selected, cart.quantities]
+  );
 
   return {
     selectedIds: cart.selected,
     selectedTier: cart.selectedTier,
+    quantities: cart.quantities,
+    totalUnits,
     toggleProduct,
+    ensureSelected,
     selectTier,
+    setQuantity,
     clearCart,
   };
 }

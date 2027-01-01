@@ -58,6 +58,7 @@ export type SortOption = 'default' | 'name-asc' | 'name-desc' | 'price-asc' | 'p
 export interface PersistedCart {
   selected: string[];
   selectedTier: Record<string, PriceTierKey>;
+  quantities?: Record<string, number>;
 }
 
 export interface ParsedImportRow {

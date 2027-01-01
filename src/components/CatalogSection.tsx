@@ -22,12 +22,13 @@ interface CatalogSectionProps {
   selectedIds: string[];
   selectedTier: Record<string, PriceTierKey>;
   onToggleProduct: (id: string) => void;
+  onEnsureSelected: (id: string) => void;
   onSelectTier: (id: string, tier: PriceTierKey) => void;
 }
 
-function sortableAmount(p: Product): number {
+function sortableAmount(p: Product, missingValue: number): number {
   const cheapest = cheapestPrice(p.prices);
-  return cheapest ? cheapest.amount : -Infinity;
+  return cheapest ? cheapest.amount : missingValue;
 }
 
 function SkeletonGrid() {
@@ -59,6 +60,7 @@ export function CatalogSection({
   selectedIds,
   selectedTier,
   onToggleProduct,
+  onEnsureSelected,
   onSelectTier,
 }: CatalogSectionProps) {
   const [selectedCat, setSelectedCat] = useState('todos');
@@ -110,8 +112,12 @@ export function CatalogSection({
     const copy = [...filtered];
     if (sortBy === 'name-asc') copy.sort((a, b) => a.name.localeCompare(b.name, 'es'));
     if (sortBy === 'name-desc') copy.sort((a, b) => b.name.localeCompare(a.name, 'es'));
-    if (sortBy === 'price-asc') copy.sort((a, b) => sortableAmount(a) - sortableAmount(b));
-    if (sortBy === 'price-desc') copy.sort((a, b) => sortableAmount(b) - sortableAmount(a));
+    if (sortBy === 'price-asc') {
+      copy.sort((a, b) => sortableAmount(a, Infinity) - sortableAmount(b, Infinity));
+    }
+    if (sortBy === 'price-desc') {
+      copy.sort((a, b) => sortableAmount(b, -Infinity) - sortableAmount(a, -Infinity));
+    }
     return copy;
   }, [products, selectedCat, selectedSubcat, debouncedQuery, sortBy]);
 
@@ -295,6 +301,7 @@ export function CatalogSection({
                 isSelected={selectedSet.has(product.id)}
                 selectedTier={selectedTier}
                 onToggle={onToggleProduct}
+                onEnsureSelected={onEnsureSelected}
                 onSelectTier={onSelectTier}
               />
             ))}

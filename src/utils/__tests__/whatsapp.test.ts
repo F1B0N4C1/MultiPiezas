@@ -115,4 +115,28 @@ describe('buildMessageWithinLimit', () => {
     expect(msg).toContain('Consultar precio');
     expect(msg).not.toContain('0 Bs.');
   });
+
+  it('omits name cleanly when client name is empty', () => {
+    const emptyCartMsg = buildMessageWithinLimit('', '', [], {});
+    expect(emptyCartMsg.startsWith('Buen día, necesito información')).toBe(true);
+    expect(emptyCartMsg).not.toContain('mi nombre es');
+
+    const withItemMsg = buildMessageWithinLimit('   ', '', [makeProduct(1)], {});
+    expect(withItemMsg.startsWith('Buen día, necesito cotización')).toBe(true);
+    expect(withItemMsg).not.toContain('mi nombre es');
+  });
+
+  it('formats quantities and subtotals when qty > 1 and keeps quantity prefix when prices drop', () => {
+    const item = makeProduct(1);
+    const msgWithPrice = buildMessageWithinLimit('Miguel', '', [item], { 'legacy-1': 'genuino' }, { 'legacy-1': 2 });
+    expect(msgWithPrice).toContain('1. 2× Repuesto de prueba numero 1 (OEM-90311-00001) — Genuino 120 Bs. (240 Bs.)');
+    expect(buildWhatsappUrl(msgWithPrice).length).toBeLessThanOrEqual(SAFE_WA_URL_LENGTH);
+
+    const manyItems = Array.from({ length: 20 }, (_, i) => makeProduct(i + 1));
+    const quantities = Object.fromEntries(manyItems.map((p) => [p.id, 3]));
+    const msgNoPrice = buildMessageWithinLimit('', 'Urgente', manyItems, {}, quantities);
+    expect(msgNoPrice).not.toContain('Bs.');
+    expect(msgNoPrice).toContain('1. 3× Repuesto de prueba numero 1');
+    expect(buildWhatsappUrl(msgNoPrice).length).toBeLessThanOrEqual(SAFE_WA_URL_LENGTH);
+  });
 });

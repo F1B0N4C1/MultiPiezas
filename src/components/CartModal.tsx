@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, MessageCircle, X } from 'lucide-react';
+import { ChevronDown, ExternalLink, MessageCircle, Minus, Plus, X } from 'lucide-react';
 import type { PriceTierKey, Product } from '../types/product';
 import { formatBs } from '../utils/format';
 import { getOptimizedImageUrl } from '../utils/imagekit';
-import { getActiveTier } from '../utils/pricing';
+import { getActiveTier, getTierEntries } from '../utils/pricing';
 import {
   buildMessageWithinLimit,
   buildWhatsappUrl,
@@ -16,6 +16,9 @@ interface CartModalProps {
   products: Product[];
   selectedIds: string[];
   selectedTier: Record<string, PriceTierKey>;
+  quantities: Record<string, number>;
+  onSelectTier: (id: string, tier: PriceTierKey) => void;
+  onSetQuantity: (id: string, qty: number) => void;
   onToggleProduct: (id: string) => void;
   onClearCart: () => void;
   onClose: () => void;
@@ -53,13 +56,15 @@ export function CartModal({
   products,
   selectedIds,
   selectedTier,
+  quantities,
+  onSelectTier,
+  onSetQuantity,
   onToggleProduct,
   onClearCart,
   onClose,
 }: CartModalProps) {
   const [clientName, setClientName] = useState('');
   const [clientComment, setClientComment] = useState('');
-  const [nameTouched, setNameTouched] = useState(false);
   const [openedNotice, setOpenedNotice] = useState(false);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
@@ -72,15 +77,35 @@ export function CartModal({
   }, [products, selectedIds]);
 
   const hasItems = selectedItems.length > 0;
-  const trimmedName = clientName.trim();
-  const isValidName = trimmedName.length >= 2;
-  const showNameError = nameTouched && !isValidName;
+
+  const { estimatedTotal, consultCount } = useMemo(() => {
+    let total = 0;
+    let consult = 0;
+    for (const item of selectedItems) {
+      const qty = Math.max(1, quantities[item.id] ?? 1);
+      const tier = getActiveTier(item, selectedTier);
+      if (tier && tier.amount > 0) {
+        total += tier.amount * qty;
+      } else {
+        consult += qty;
+      }
+    }
+    return {
+      estimatedTotal: Math.round(total * 100) / 100,
+      consultCount: consult,
+    };
+  }, [selectedItems, selectedTier, quantities]);
 
   const waUrl = useMemo(() => {
-    if (!isValidName) return '';
-    const msg = buildMessageWithinLimit(trimmedName, clientComment.trim(), selectedItems, selectedTier);
+    const msg = buildMessageWithinLimit(
+      clientName.trim(),
+      clientComment.trim(),
+      selectedItems,
+      selectedTier,
+      quantities
+    );
     return buildWhatsappUrl(msg);
-  }, [isValidName, trimmedName, clientComment, selectedItems, selectedTier]);
+  }, [clientName, clientComment, selectedItems, selectedTier, quantities]);
 
   useEffect(() => {
     if (!open) return;
@@ -97,7 +122,7 @@ export function CartModal({
       if (e.key !== 'Tab' || !modalRef.current) return;
       const focusable = Array.from(
         modalRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
         )
       ).filter((el) => el.offsetParent !== null);
       if (focusable.length === 0) return;
@@ -131,8 +156,8 @@ export function CartModal({
 
   const title = hasItems ? 'Tu pedido' : 'Consultá por WhatsApp';
   const subtitle = hasItems
-    ? 'Verificá las piezas y cotizá por WhatsApp'
-    : 'Tu carrito está vacío — dejá tu nombre y contanos qué buscás';
+    ? 'Ajustá cantidades o calidades y cotizá al instante'
+    : 'Tu carrito está vacío — escribinos qué repuesto buscás';
   const sendLabel = hasItems ? 'Enviar pedido' : 'Enviar consulta';
 
   return (
@@ -171,39 +196,111 @@ export function CartModal({
           {hasItems && (
             <div className="mb-5 flex flex-col gap-3">
               {selectedItems.map((item) => {
+                const entries = getTierEntries(item.prices).sort((a, b) => b.amount - a.amount);
                 const tier = getActiveTier(item, selectedTier);
+                const qty = Math.max(1, quantities[item.id] ?? 1);
+                const subtotal = tier ? Math.round(tier.amount * qty * 100) / 100 : 0;
+
                 return (
                   <div
                     key={item.id}
-                    className="flex items-center gap-3 rounded-xl border border-white/5 bg-black/30 p-3"
+                    className="rounded-xl border border-white/5 bg-black/30 p-3"
                   >
-                    <CartRowThumbnail name={item.name} img={item.img} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-text">{item.name}</p>
-                      {item.codigo && (
-                        <p className="font-mono text-[11px] text-text-dim">{item.codigo}</p>
-                      )}
-                      <p className="mt-0.5 text-sm">
-                        {tier ? (
-                          <>
-                            <span className="font-medium text-text-muted">{tier.label} · </span>
-                            <span className="font-bold tabular-nums text-primary">
-                              {formatBs(tier.amount)}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="font-semibold text-text-muted">Consultar</span>
+                    <div className="flex items-start gap-3">
+                      <CartRowThumbnail name={item.name} img={item.img} />
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 text-sm font-semibold leading-snug text-text">
+                          {item.name}
+                        </p>
+                        {item.codigo && (
+                          <p className="mt-0.5 font-mono text-[11px] text-text-dim">{item.codigo}</p>
                         )}
-                      </p>
+                        <p className="mt-1 text-sm">
+                          {tier ? (
+                            <>
+                              <span className="font-medium text-text-muted">
+                                {entries.length <= 1 ? `${tier.label} · ` : ''}
+                              </span>
+                              <span className="font-bold tabular-nums text-primary">
+                                {formatBs(tier.amount)}
+                              </span>
+                              {qty > 1 && (
+                                <span className="ml-1.5 text-xs font-semibold tabular-nums text-text-muted">
+                                  (Subtotal {formatBs(subtotal)})
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="font-semibold text-text-muted">Consultar</span>
+                          )}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onToggleProduct(item.id)}
+                        aria-label={`Quitar ${item.name}`}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-text-dim transition hover:bg-white/5 hover:text-red-400"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onToggleProduct(item.id)}
-                      aria-label={`Quitar ${item.name}`}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-dim transition hover:bg-white/5 hover:text-red-400"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
+
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-2.5">
+                      {entries.length > 1 && tier ? (
+                        <div className="relative min-w-[140px] flex-1 sm:max-w-[190px]">
+                          <select
+                            value={tier.key}
+                            aria-label={`Calidad de ${item.name}`}
+                            onChange={(e) => onSelectTier(item.id, e.target.value as PriceTierKey)}
+                            className="min-h-[38px] w-full cursor-pointer appearance-none rounded-lg border border-white/15 bg-surface py-1.5 pl-3 pr-8 text-base font-medium text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:text-xs"
+                          >
+                            {entries.map((opt) => (
+                              <option key={opt.key} value={opt.key}>
+                                {opt.label} — {formatBs(opt.amount)}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown
+                            className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      ) : (
+                        <span className="text-xs text-text-dim">
+                          {tier ? tier.label : 'Precio a confirmar'}
+                        </span>
+                      )}
+
+                      <div
+                        className="inline-flex items-center rounded-lg border border-white/15 bg-surface"
+                        role="group"
+                        aria-label={`Cantidad de ${item.name}`}
+                      >
+                        <button
+                          type="button"
+                          disabled={qty <= 1}
+                          onClick={() => onSetQuantity(item.id, qty - 1)}
+                          aria-label={`Disminuir cantidad de ${item.name}`}
+                          className="flex h-9 w-9 items-center justify-center text-text transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+                        >
+                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <span
+                          className="min-w-8 text-center text-sm font-bold tabular-nums text-white"
+                          aria-live="polite"
+                        >
+                          {qty}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onSetQuantity(item.id, qty + 1)}
+                          aria-label={`Aumentar cantidad de ${item.name}`}
+                          className="flex h-9 w-9 items-center justify-center text-text transition hover:bg-white/10"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 );
               })}
@@ -213,7 +310,7 @@ export function CartModal({
           <div className="space-y-4">
             <div>
               <label htmlFor="clientName" className="mb-1.5 block text-sm font-semibold text-zinc-200">
-                Tu nombre <span className="font-bold text-destructive">*</span>
+                Tu nombre <span className="font-normal text-text-dim">(opcional)</span>
               </label>
               <input
                 id="clientName"
@@ -223,29 +320,16 @@ export function CartModal({
                 value={clientName}
                 onChange={(e) => {
                   setClientName(e.target.value);
-                  if (!nameTouched) setNameTouched(true);
                   if (openedNotice) setOpenedNotice(false);
                 }}
-                onBlur={() => setNameTouched(true)}
                 placeholder="Juan Pérez"
-                aria-invalid={showNameError}
-                aria-describedby="clientNameError"
-                className={`w-full rounded-xl border bg-black/40 px-4 py-2.5 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
-                  showNameError
-                    ? 'border-destructive focus:ring-destructive/20 animate-shake'
-                    : 'border-white/10 focus:border-primary focus:ring-primary/20'
-                }`}
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-base text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:text-sm"
               />
-              {showNameError && (
-                <span id="clientNameError" role="alert" className="mt-1.5 block text-xs font-semibold text-red-400">
-                  Por favor, ingresá tu nombre (mínimo 2 caracteres).
-                </span>
-              )}
             </div>
 
             <div>
               <label htmlFor="clientComment" className="mb-1.5 block text-sm font-semibold text-zinc-200">
-                Comentarios (opcional)
+                Comentarios <span className="font-normal text-text-dim">(opcional)</span>
               </label>
               <textarea
                 id="clientComment"
@@ -283,11 +367,20 @@ export function CartModal({
         </div>
 
         <div className="border-t border-white/10 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5">
-          {!isValidName && !showNameError && (
-            <p className="mb-2.5 text-center text-xs text-text-dim">
-              Ingresá tu nombre para habilitar el envío
-            </p>
+          {hasItems && (
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+              <span className="text-text-muted">Total referencial:</span>
+              <span className="font-bold tabular-nums text-white">
+                {estimatedTotal > 0 ? formatBs(estimatedTotal) : 'Consultar'}
+                {estimatedTotal > 0 && consultCount > 0 && (
+                  <span className="ml-1.5 text-xs font-medium text-text-muted">
+                    + {consultCount} a consultar
+                  </span>
+                )}
+              </span>
+            </div>
           )}
+
           <div className="flex items-center gap-3">
             {hasItems && (
               <button
@@ -301,30 +394,16 @@ export function CartModal({
                 Limpiar
               </button>
             )}
-            {isValidName ? (
-              <a
-                href={waUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => {
-                  setNameTouched(true);
-                  setOpenedNotice(true);
-                }}
-                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover active:scale-[0.98]"
-              >
-                <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                <span>{sendLabel}</span>
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setNameTouched(true)}
-                className="inline-flex min-h-[48px] flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-primary/25 bg-primary/20 px-4 py-3 text-sm font-bold text-primary/70 transition"
-              >
-                <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                <span>{sendLabel}</span>
-              </button>
-            )}
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpenedNotice(true)}
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover active:scale-[0.98]"
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              <span>{sendLabel}</span>
+            </a>
           </div>
         </div>
       </div>

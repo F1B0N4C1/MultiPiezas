@@ -16,6 +16,12 @@ export function truncateText(text: string, maxChars: number): string {
   return `${text.slice(0, maxChars).trimEnd()}…`;
 }
 
+function getSafeQty(productId: string, quantities?: Record<string, number>): number {
+  const raw = quantities?.[productId];
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return 1;
+  return Math.max(1, Math.floor(raw));
+}
+
 /**
  * Recorta un texto para que al codificarse con encodeURIComponent no exceda maxEncodedLen.
  * Evita dejar sustitutos UTF-16 partidos.
@@ -54,12 +60,15 @@ interface BuildOpts {
 function buildItemsList(
   items: Product[],
   selectedTier: Record<string, PriceTierKey>,
+  quantities: Record<string, number> | undefined,
   opts: BuildOpts
 ): string {
   const shown = opts.maxItems !== null ? items.slice(0, opts.maxItems) : items;
   let list = '';
 
   shown.forEach((p, idx) => {
+    const qty = getSafeQty(p.id, quantities);
+    const qtyPrefix = qty > 1 ? `${qty}× ` : '';
     const displayName =
       opts.itemNameMaxChars !== null ? truncateText(p.name, opts.itemNameMaxChars) : p.name;
     const rawCode = p.codigo ? p.codigo.trim() : '';
@@ -73,10 +82,14 @@ function buildItemsList(
 
     if (opts.withPrices) {
       const tier = getActiveTier(p, selectedTier);
-      const priceText = tier ? `${tier.label} ${formatBs(tier.amount)}` : 'Consultar precio';
-      list += `${idx + 1}. ${displayName}${codeSuffix} — ${priceText}\n`;
+      const priceText = tier
+        ? qty > 1
+          ? `${tier.label} ${formatBs(tier.amount)} (${formatBs(Math.round(tier.amount * qty * 100) / 100)})`
+          : `${tier.label} ${formatBs(tier.amount)}`
+        : 'Consultar precio';
+      list += `${idx + 1}. ${qtyPrefix}${displayName}${codeSuffix} — ${priceText}\n`;
     } else {
-      list += `${idx + 1}. ${displayName}${codeSuffix}\n`;
+      list += `${idx + 1}. ${qtyPrefix}${displayName}${codeSuffix}\n`;
     }
   });
 
@@ -92,17 +105,23 @@ function buildMessage(
   comment: string,
   items: Product[],
   selectedTier: Record<string, PriceTierKey>,
+  quantities: Record<string, number> | undefined,
   opts: BuildOpts
 ): string {
+  const trimmedName = name.trim();
   const safeName =
-    opts.nameMaxChars !== null ? truncateText(name.trim(), opts.nameMaxChars) || 'Cliente' : name.trim();
+    trimmedName && opts.nameMaxChars !== null
+      ? truncateText(trimmedName, opts.nameMaxChars)
+      : trimmedName;
 
-  let msg = '';
-  if (items.length === 0) {
-    msg = `Buen día, mi nombre es ${safeName}. Necesito información sobre repuestos disponibles.`;
-  } else {
-    msg = `Buen día, mi nombre es ${safeName}. Necesito cotización de los siguientes repuestos:\n\n`;
-    msg += buildItemsList(items, selectedTier, opts);
+  const greeting = safeName ? `Buen día, mi nombre es ${safeName}. ` : 'Buen día, ';
+  const lead = items.length === 0 ? 'necesito información sobre repuestos disponibles.' : 'necesito cotización de los siguientes repuestos:\n\n';
+  let msg = safeName
+    ? `${greeting}${lead.charAt(0).toUpperCase()}${lead.slice(1)}`
+    : `${greeting}${lead}`;
+
+  if (items.length > 0) {
+    msg += buildItemsList(items, selectedTier, quantities, opts);
   }
 
   const effectiveComment =
@@ -118,13 +137,14 @@ function buildMessage(
 
 /**
  * Construye el mensaje de WhatsApp degradando progresivamente para garantizar
- * siempre buildWhatsappUrl(msg).length <= SAFE_WA_URL_LENGTH (incluso con tildes y símbolos).
+ * siempre buildWhatsappUrl(msg).length <= SAFE_WA_URL_LENGTH (incluso con cantidades, tildes y símbolos).
  */
 export function buildMessageWithinLimit(
   name: string,
   comment: string,
   items: Product[],
-  selectedTier: Record<string, PriceTierKey>
+  selectedTier: Record<string, PriceTierKey>,
+  quantities?: Record<string, number>
 ): string {
   const cleanName = name.trim();
   const steps: BuildOpts[] = [
@@ -140,7 +160,7 @@ export function buildMessageWithinLimit(
 
   let lastMsg = '';
   for (const step of steps) {
-    lastMsg = buildMessage(cleanName, comment, items, selectedTier, step);
+    lastMsg = buildMessage(cleanName, comment, items, selectedTier, quantities, step);
     if (buildWhatsappUrl(lastMsg).length <= SAFE_WA_URL_LENGTH) {
       return lastMsg;
     }
@@ -159,9 +179,10 @@ export function openWhatsappMessage(
   name: string,
   comment: string,
   items: Product[],
-  selectedTier: Record<string, PriceTierKey>
+  selectedTier: Record<string, PriceTierKey>,
+  quantities?: Record<string, number>
 ): string {
-  const msg = buildMessageWithinLimit(name, comment, items, selectedTier);
+  const msg = buildMessageWithinLimit(name, comment, items, selectedTier, quantities);
   const url = buildWhatsappUrl(msg);
   window.open(url, '_blank', 'noopener,noreferrer');
   return url;

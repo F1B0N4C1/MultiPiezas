@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Wrench } from 'lucide-react';
+import { Check, Plus, Wrench } from 'lucide-react';
 import { getCategoryMeta } from '../config/constants';
 import type { PriceTierKey, Product } from '../types/product';
 import { getOptimizedImageUrl } from '../utils/imagekit';
@@ -10,6 +10,7 @@ interface ProductCardProps {
   isSelected: boolean;
   selectedTier: Record<string, PriceTierKey>;
   onToggle: (id: string) => void;
+  onEnsureSelected: (id: string) => void;
   onSelectTier: (id: string, tier: PriceTierKey) => void;
 }
 
@@ -18,6 +19,7 @@ export function ProductCard({
   isSelected,
   selectedTier,
   onToggle,
+  onEnsureSelected,
   onSelectTier,
 }: ProductCardProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export function ProductCard({
       <button
         type="button"
         aria-pressed={isSelected}
-        aria-label={`${isSelected ? 'Quitar' : 'Seleccionar'} ${product.name}`}
+        aria-label={`${isSelected ? 'Quitar' : 'Agregar'} ${product.name}`}
         onClick={() => onToggle(product.id)}
         className="flex flex-1 flex-col text-left focus-visible:outline-offset-[-2px]"
       >
@@ -81,11 +83,15 @@ export function ProductCard({
             className={`absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border-2 transition sm:right-3 sm:top-3 ${
               isSelected
                 ? 'border-primary bg-primary text-zinc-950'
-                : 'border-white/70 bg-zinc-900/75 text-transparent shadow-sm backdrop-blur-[2px]'
+                : 'border-white/70 bg-zinc-900/75 text-white/90 shadow-sm backdrop-blur-[2px] group-hover:border-white group-hover:text-white'
             }`}
             aria-hidden="true"
           >
-            <Check className="h-4 w-4 stroke-[3]" />
+            {isSelected ? (
+              <Check className="h-4 w-4 stroke-[3]" />
+            ) : (
+              <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+            )}
           </span>
         </div>
 
@@ -106,7 +112,12 @@ export function ProductCard({
 
       {/* Selector de calidad como hermano (no anidado dentro del botón de selección) */}
       <div className="mt-auto px-2.5 pb-2.5 pt-1 sm:px-4 sm:pb-4">
-        <PriceSelect product={product} selectedTier={selectedTier} onSelectTier={onSelectTier} />
+        <PriceSelect
+          product={product}
+          selectedTier={selectedTier}
+          onSelectTier={onSelectTier}
+          onEnsureSelected={onEnsureSelected}
+        />
       </div>
     </article>
   );
