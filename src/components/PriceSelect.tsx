@@ -215,7 +215,7 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
                           }}
                           className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-base transition ${
                             isSelected
-                              ? 'border-primary bg-primary/15 font-bold text-primary'
+                              ? 'border-white/25 bg-white/10 font-bold text-white'
                               : 'border-white/10 bg-black/20 text-text-muted'
                           }`}
                         >
@@ -257,7 +257,7 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
                       }}
                       className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${
                         isSelected
-                          ? 'bg-primary/15 font-bold text-primary'
+                          ? 'bg-white/10 font-bold text-white'
                           : 'text-text-muted hover:bg-white/5 hover:text-text'
                       }`}
                     >

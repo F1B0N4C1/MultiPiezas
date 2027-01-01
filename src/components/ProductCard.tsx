@@ -34,7 +34,7 @@ export function ProductCard({
       className={`group flex flex-col overflow-hidden rounded-2xl border transition duration-200 animate-scale-in ${
         isSelected
           ? 'border-primary bg-[#0d160e] ring-2 ring-inset ring-primary'
-          : 'border-border bg-surface hover:-translate-y-1 hover:border-primary hover:shadow-xl hover:shadow-black/40'
+          : 'border-border bg-surface hover:-translate-y-1 hover:border-white/25 hover:shadow-xl hover:shadow-black/40'
       }`}
     >
       {/* Botón dedicado de selección — evita anidar botones interactivos dentro de role="button" */}
