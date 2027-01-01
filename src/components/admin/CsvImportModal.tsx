@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { getCategoryMeta } from '../../config/constants';
+import { toUserErrorMessage } from '../../lib/firestoreErrors';
 import { batchImportProducts } from '../../services/productsService';
 import type { CsvImportSummary, TierNumberMap } from '../../types/product';
 import { parseCatalogCsv } from '../../utils/csvParser';
@@ -189,11 +190,9 @@ export function CsvImportModal({ open, onClose, onImported }: CsvImportModalProp
       setImportedCount(count);
       await onImported();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : 'Ocurrió un error al importar el catálogo. Intentá nuevamente.';
-      setImportError(message);
+      setImportError(
+        toUserErrorMessage(err, 'Ocurrió un error al importar el catálogo. Intentá nuevamente.')
+      );
     } finally {
       setImporting(false);
     }

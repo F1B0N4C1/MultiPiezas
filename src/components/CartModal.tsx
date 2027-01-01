@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MessageCircle, X } from 'lucide-react';
+import { ExternalLink, MessageCircle, X } from 'lucide-react';
 import type { PriceTierKey, Product } from '../types/product';
 import { formatBs } from '../utils/format';
 import { getOptimizedImageUrl } from '../utils/imagekit';
 import { getActiveTier } from '../utils/pricing';
-import { openWhatsappMessage } from '../utils/whatsapp';
+import {
+  buildMessageWithinLimit,
+  buildWhatsappUrl,
+  CLIENT_COMMENT_MAX_LENGTH,
+  CLIENT_NAME_MAX_LENGTH,
+} from '../utils/whatsapp';
 
 interface CartModalProps {
   open: boolean;
@@ -17,10 +22,10 @@ interface CartModalProps {
 }
 
 function CartRowThumbnail({ name, img }: { name: string; img: string }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = getOptimizedImageUrl(img, { width: 120, quality: 70 });
 
-  if (!src || failed) {
+  if (!src || failedSrc === src) {
     return (
       <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-white/5 text-lg font-bold text-text-dim">
         {name.charAt(0).toUpperCase()}
@@ -35,7 +40,7 @@ function CartRowThumbnail({ name, img }: { name: string; img: string }) {
       width={56}
       height={56}
       loading="lazy"
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
       className="h-14 w-14 shrink-0 rounded-lg object-cover"
     />
   );
@@ -53,7 +58,7 @@ export function CartModal({
   const [clientName, setClientName] = useState('');
   const [clientComment, setClientComment] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
-  const [confirmLabel, setConfirmLabel] = useState<string | null>(null);
+  const [openedNotice, setOpenedNotice] = useState(false);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -65,8 +70,15 @@ export function CartModal({
   }, [products, selectedIds]);
 
   const hasItems = selectedItems.length > 0;
-  const isValidName = clientName.trim().length >= 2;
+  const trimmedName = clientName.trim();
+  const isValidName = trimmedName.length >= 2;
   const showNameError = nameTouched && !isValidName;
+
+  const waUrl = useMemo(() => {
+    if (!isValidName) return '';
+    const msg = buildMessageWithinLimit(trimmedName, clientComment.trim(), selectedItems, selectedTier);
+    return buildWhatsappUrl(msg);
+  }, [isValidName, trimmedName, clientComment, selectedItems, selectedTier]);
 
   useEffect(() => {
     if (!open) return;
@@ -108,10 +120,10 @@ export function CartModal({
   }, [open, onClose]);
 
   useEffect(() => {
-    if (!confirmLabel) return;
-    const timer = window.setTimeout(() => setConfirmLabel(null), 2500);
-    return () => window.clearTimeout(timer);
-  }, [confirmLabel]);
+    if (!open) {
+      setOpenedNotice(false);
+    }
+  }, [open]);
 
   if (!open) return null;
 
@@ -120,13 +132,6 @@ export function CartModal({
     ? 'Verificá las piezas y cotizá por WhatsApp'
     : 'Tu carrito está vacío — dejá tu nombre y contanos qué buscás';
   const sendLabel = hasItems ? 'Enviar pedido' : 'Enviar consulta';
-
-  const handleSend = () => {
-    setNameTouched(true);
-    if (!isValidName) return;
-    openWhatsappMessage(clientName.trim(), clientComment.trim(), selectedItems, selectedTier);
-    setConfirmLabel(hasItems ? '✓ Pedido enviado' : '✓ Consulta enviada');
-  };
 
   return (
     <div
@@ -203,10 +208,12 @@ export function CartModal({
                 id="clientName"
                 type="text"
                 autoComplete="name"
+                maxLength={CLIENT_NAME_MAX_LENGTH}
                 value={clientName}
                 onChange={(e) => {
                   setClientName(e.target.value);
                   if (!nameTouched) setNameTouched(true);
+                  if (openedNotice) setOpenedNotice(false);
                 }}
                 onBlur={() => setNameTouched(true)}
                 placeholder="Juan Pérez"
@@ -232,12 +239,35 @@ export function CartModal({
               <textarea
                 id="clientComment"
                 rows={3}
+                maxLength={CLIENT_COMMENT_MAX_LENGTH}
                 value={clientComment}
-                onChange={(e) => setClientComment(e.target.value)}
+                onChange={(e) => {
+                  setClientComment(e.target.value);
+                  if (openedNotice) setOpenedNotice(false);
+                }}
                 placeholder="Modelo de vehículo, año, consultas, etc."
                 className="w-full resize-none rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
+
+            {openedNotice && waUrl && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5 text-xs text-primary"
+              >
+                <span>Se abrió WhatsApp en una nueva pestaña. ¿No se abrió?</span>
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold underline hover:text-primary-hover"
+                >
+                  Abrir enlace directo
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </div>
+            )}
           </div>
         </div>
 
@@ -254,15 +284,30 @@ export function CartModal({
               Limpiar
             </button>
           )}
-          <button
-            type="button"
-            disabled={!isValidName}
-            onClick={handleSend}
-            className="inline-flex flex-[1.5] items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400"
-          >
-            <MessageCircle className="h-5 w-5" aria-hidden="true" />
-            <span aria-live="polite">{confirmLabel ?? sendLabel}</span>
-          </button>
+          {isValidName ? (
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                setNameTouched(true);
+                setOpenedNotice(true);
+              }}
+              className="inline-flex flex-[1.5] items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover active:scale-[0.98]"
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              <span>{sendLabel}</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setNameTouched(true)}
+              className="inline-flex flex-[1.5] items-center justify-center gap-2 rounded-xl bg-zinc-700 px-4 py-3 text-sm font-bold text-zinc-300 transition hover:bg-zinc-600"
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              <span>{sendLabel}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

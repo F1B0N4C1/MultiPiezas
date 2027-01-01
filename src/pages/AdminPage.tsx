@@ -25,6 +25,7 @@ import { ProductFormModal } from '../components/admin/ProductFormModal';
 import { getCategoryMeta, PRICE_TIERS } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { isFirebaseConfigured } from '../lib/firebase';
+import { toUserErrorMessage } from '../lib/firestoreErrors';
 import {
   deleteProductWithCost,
   fetchAllProductCostsAdmin,
@@ -274,11 +275,9 @@ export default function AdminPage() {
       setProducts(nextProducts);
       setCostsMap(nextCosts);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : 'No pudimos cargar el inventario. Intentá actualizar la página.';
-      setDataError(message);
+      setDataError(
+        toUserErrorMessage(err, 'No pudimos cargar el inventario. Intentá actualizar la página.')
+      );
     } finally {
       setLoadingData(false);
     }
@@ -390,9 +389,7 @@ export default function AdminPage() {
         prev.map((item) => (item.id === product.id ? { ...item, active: product.active } : item))
       );
       setDataError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'No pudimos cambiar el estado del repuesto.'
+        toUserErrorMessage(err, 'No pudimos cambiar el estado del repuesto.')
       );
     } finally {
       setTogglingIds((prev) => {
@@ -421,9 +418,7 @@ export default function AdminPage() {
       setDeleteTarget(null);
       showFeedback(`"${targetName}" se eliminó correctamente.`);
     } catch (err: unknown) {
-      setDataError(
-        err instanceof Error && err.message ? err.message : 'No pudimos eliminar el repuesto.'
-      );
+      setDataError(toUserErrorMessage(err, 'No pudimos eliminar el repuesto.'));
     } finally {
       setDeleting(false);
     }

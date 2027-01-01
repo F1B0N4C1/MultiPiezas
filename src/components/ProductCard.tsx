@@ -20,9 +20,9 @@ export function ProductCard({
   onToggle,
   onSelectTier,
 }: ProductCardProps) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const imgSrc = getOptimizedImageUrl(product.img, { width: 400, quality: 80 });
-  const showImage = Boolean(imgSrc) && !imgFailed;
+  const showImage = Boolean(imgSrc) && failedSrc !== imgSrc;
   const catMeta = getCategoryMeta(product.cat);
 
   return (
@@ -50,7 +50,7 @@ export function ProductCard({
               height={400}
               loading="lazy"
               decoding="async"
-              onError={() => setImgFailed(true)}
+              onError={() => setFailedSrc(imgSrc)}
               className="h-full w-full object-cover"
             />
           ) : (

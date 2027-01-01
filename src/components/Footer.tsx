@@ -6,7 +6,7 @@ export function Footer() {
 
   return (
     <footer className="border-t border-white/10 bg-[#050505]">
-      <div className="mx-auto flex max-w-7xl flex-col-reverse items-center justify-between gap-4 px-4 pb-24 pt-10 sm:flex-row sm:px-6 sm:pb-28">
+      <div className="mx-auto flex max-w-7xl flex-col-reverse items-center justify-between gap-4 px-4 pb-20 pt-8 sm:flex-row sm:py-8 sm:pl-6 sm:pr-24">
         <a
           href="#top"
           aria-label="Volver arriba"

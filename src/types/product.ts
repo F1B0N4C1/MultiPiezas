@@ -66,6 +66,7 @@ export interface ParsedImportRow {
   product: ProductInput;
   cost: ProductCostInput;
   hasCosts: boolean;
+  hasExplicitActive?: boolean;
 }
 
 export interface CsvImportSummary {

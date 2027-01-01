@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, ImageOff, Loader2, Lock, X } from 'lucide-react';
 import { getCategoryMeta, PRICE_TIERS } from '../../config/constants';
+import { toUserErrorMessage } from '../../lib/firestoreErrors';
 import { saveProductWithCost } from '../../services/productsService';
 import type {
   PriceTierKey,
@@ -367,11 +368,9 @@ export function ProductFormModal({
       await onSaved();
       onClose();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : 'No pudimos guardar el repuesto. Intentá nuevamente.';
-      setErrors({ submit: message });
+      setErrors({
+        submit: toUserErrorMessage(err, 'No pudimos guardar el repuesto. Intentá nuevamente.'),
+      });
     } finally {
       setSaving(false);
     }
@@ -855,7 +854,7 @@ export function ProductFormModal({
               className="inline-flex min-w-[140px] items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover disabled:opacity-60"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              {saving ? 'Guardando…' : isEditing ? 'Guardá cambios' : 'Crear repuesto'}
+              {saving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Crear repuesto'}
             </button>
           </div>
         </form>

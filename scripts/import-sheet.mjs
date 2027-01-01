@@ -10,210 +10,10 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { parseCatalogCsv } from '../src/utils/csvCore.mjs';
 
 const DEFAULT_CSV_PATH = '/tmp/multipiezas_sheet.csv';
 const CONFIG_PATH = resolve(process.cwd(), 'firebase-applet-config.json');
-const MAX_MONETARY_VALUE = 10_000_000;
-
-function cleanSpaces(str) {
-  return (str || '').replace(/\s+/g, ' ').trim();
-}
-
-function sanitizeImageUrl(raw) {
-  const trimmed = (raw ?? '').trim();
-  if (!trimmed || trimmed === '.' || trimmed === '-') return '';
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
-    return parsed.toString();
-  } catch {
-    return '';
-  }
-}
-
-function parsePriceNumber(raw) {
-  if (typeof raw === 'number') {
-    if (!Number.isFinite(raw) || raw < 0 || raw > MAX_MONETARY_VALUE) return undefined;
-    return Math.round(raw * 100) / 100;
-  }
-
-  const trimmed = (raw ?? '').toString().trim();
-  if (!trimmed) return undefined;
-
-  const cleaned = trimmed.replace(/[^\d.,-]/g, '');
-  if (!cleaned || cleaned.includes('-')) return undefined;
-
-  const lastDot = cleaned.lastIndexOf('.');
-  const lastComma = cleaned.lastIndexOf(',');
-  let normalized = cleaned;
-
-  if (lastDot !== -1 && lastComma !== -1) {
-    if (lastComma > lastDot) {
-      normalized = cleaned.replace(/\./g, '').replace(',', '.');
-    } else {
-      normalized = cleaned.replace(/,/g, '');
-    }
-  } else if (lastComma !== -1) {
-    const parts = cleaned.split(',');
-    const decimalPart = parts[parts.length - 1];
-    if (parts.length === 2 && decimalPart.length <= 2) {
-      normalized = cleaned.replace(',', '.');
-    } else {
-      normalized = cleaned.replace(/,/g, '');
-    }
-  } else if (lastDot !== -1) {
-    const parts = cleaned.split('.');
-    const decimalPart = parts[parts.length - 1];
-    if (parts.length > 2 || decimalPart.length === 3) {
-      normalized = cleaned.replace(/\./g, '');
-    }
-  }
-
-  const num = Number(normalized);
-  if (!Number.isFinite(num) || num < 0 || num > MAX_MONETARY_VALUE) return undefined;
-  return Math.round(num * 100) / 100;
-}
-
-/**
- * Parser CSV RFC-4180 (soporta comillas, comas en celdas y CRLF/LF).
- */
-function parseCsvRows(csvText) {
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-
-  const text = csvText.replace(/^\uFEFF/, '');
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    const next = text[i + 1];
-
-    if (inQuotes) {
-      if (ch === '"' && next === '"') {
-        field += '"';
-        i++;
-      } else if (ch === '"') {
-        inQuotes = false;
-      } else {
-        field += ch;
-      }
-      continue;
-    }
-
-    if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ',') {
-      row.push(field);
-      field = '';
-    } else if (ch === '\r' && next === '\n') {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = '';
-      i++;
-    } else if (ch === '\n' || ch === '\r') {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = '';
-    } else {
-      field += ch;
-    }
-  }
-
-  if (field.length > 0 || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
-
-  return rows;
-}
-
-function parseCatalogCsv(csvText) {
-  const rawRows = parseCsvRows(csvText);
-  if (rawRows.length < 2) {
-    return { valid: [], skipped: [] };
-  }
-
-  const headers = rawRows[0].map((h) => cleanSpaces(h).toLowerCase());
-  const valid = [];
-  const skipped = [];
-  const seenIds = new Set();
-
-  for (let i = 1; i < rawRows.length; i++) {
-    const cells = rawRows[i];
-    const rowNumber = i + 1;
-    const obj = {};
-    headers.forEach((h, idx) => {
-      if (h) obj[h] = (cells[idx] ?? '').trim();
-    });
-
-    const name = cleanSpaces(obj.name || '');
-    if (!name) {
-      skipped.push({ rowNumber, reason: 'Sin nombre de producto' });
-      continue;
-    }
-
-    const parsedLegacyId = parseInt(obj.id || '', 10);
-    const hasLegacyId = Number.isInteger(parsedLegacyId) && parsedLegacyId > 0;
-
-    let docId = hasLegacyId ? `legacy-${parsedLegacyId}` : `row-${rowNumber}`;
-    if (seenIds.has(docId)) {
-      docId = `${docId}-dup-${rowNumber}`;
-    }
-    seenIds.add(docId);
-
-    const catRaw = cleanSpaces(obj.cat || 'auto').toLowerCase();
-    const cat = catRaw || 'auto';
-    const subcat = cleanSpaces(obj.subcat || 'Otros') || 'Otros';
-    const codigo = cleanSpaces(obj.codigo || '');
-    const desc = cleanSpaces(obj.desc || '');
-    const img = sanitizeImageUrl(obj.img);
-
-    const prices = {};
-    const genuino = parsePriceNumber(obj.genuino);
-    const japones = parsePriceNumber(obj.japones);
-    const alternativo = parsePriceNumber(obj.alternativo);
-    if (genuino !== undefined) prices.genuino = genuino;
-    if (japones !== undefined) prices.japones = japones;
-    if (alternativo !== undefined) prices.alternativo = alternativo;
-
-    const costs = {};
-    const costGenuino = parsePriceNumber(obj.cost_genuino);
-    const costJapones = parsePriceNumber(obj.cost_japones);
-    const costAlternativo = parsePriceNumber(obj.cost_alternativo);
-    if (costGenuino !== undefined) costs.genuino = costGenuino;
-    if (costJapones !== undefined) costs.japones = costJapones;
-    if (costAlternativo !== undefined) costs.alternativo = costAlternativo;
-
-    const notes = cleanSpaces(obj.cost_notes || obj.notas || '');
-    const hasCosts = Object.keys(costs).length > 0 || notes.length > 0;
-
-    valid.push({
-      rowNumber,
-      docId,
-      product: {
-        ...(hasLegacyId ? { legacyId: parsedLegacyId } : {}),
-        name: name.slice(0, 160),
-        codigo: codigo.slice(0, 80),
-        cat: cat.slice(0, 60),
-        subcat: subcat.slice(0, 80),
-        prices,
-        img: img.slice(0, 2048),
-        desc: desc.slice(0, 1000),
-        active: true,
-      },
-      cost: {
-        costs,
-        notes: notes.slice(0, 1000),
-      },
-      hasCosts,
-    });
-  }
-
-  return { valid, skipped };
-}
 
 function toFirestoreValue(val) {
   if (val === null || val === undefined) return { nullValue: null };
@@ -390,7 +190,11 @@ async function commitToFirestore(config, summary) {
     for (const row of chunk) {
       const prodDocName = `${docPrefix}/products/${row.docId}`;
       const prodExists = existingProducts.has(row.docId);
-      const prodFields = toFirestoreFields(row.product);
+      const prodPayload = { ...row.product };
+      if (prodExists && !row.hasExplicitActive) {
+        delete prodPayload.active;
+      }
+      const prodFields = toFirestoreFields(prodPayload);
       prodFields.updatedAt = { timestampValue: nowIso };
       if (!prodExists) {
         prodFields.createdAt = { timestampValue: nowIso };
@@ -404,7 +208,7 @@ async function commitToFirestore(config, summary) {
       };
       if (prodExists) {
         prodWrite.updateMask = {
-          fieldPaths: [...Object.keys(row.product), 'updatedAt'],
+          fieldPaths: [...Object.keys(prodPayload), 'updatedAt'],
         };
       }
       writes.push(prodWrite);

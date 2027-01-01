@@ -25,7 +25,8 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
 
   const entries = getTierEntries(product.prices).sort((a, b) => b.amount - a.amount);
   const activeTier = getActiveTier(product, selectedTier);
-  const hasChosen = Boolean(selectedTier[product.id] && product.prices[selectedTier[product.id]] !== undefined);
+  const chosenKey = selectedTier[product.id];
+  const hasChosen = Boolean(chosenKey && entries.some((entry) => entry.key === chosenKey));
 
   const computePosition = useCallback(() => {
     const toggle = toggleRef.current;

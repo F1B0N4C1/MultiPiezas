@@ -38,6 +38,8 @@ export function buildAutoPartsSchema(products: Product[], siteUrl: string): Reco
       itemListElement: products.slice(0, 12).map((product) => {
         const cheapest = cheapestPrice(product.prices);
         const catMeta = getCategoryMeta(product.cat);
+        // v3 gestiona visibilidad con active: boolean (sin stock numérico).
+        // Solo afirmamos InStock en Schema.org cuando existe un precio público válido (> 0).
         const offer: Record<string, unknown> = {
           '@type': 'Offer',
           itemOffered: {
@@ -48,11 +50,11 @@ export function buildAutoPartsSchema(products: Product[], siteUrl: string): Reco
             image: product.img || OG_IMAGE_URL,
             category: `${catMeta.label} — ${product.subcat}`,
           },
-          availability: 'https://schema.org/InStock',
         };
         if (cheapest && cheapest.amount > 0) {
           offer.price = String(cheapest.amount);
           offer.priceCurrency = 'BOB';
+          offer.availability = 'https://schema.org/InStock';
         }
         return offer;
       }),

@@ -3,6 +3,7 @@ import type { PriceTierDefinition } from '../types/product';
 export const WHATSAPP_NUMBER = '59173617867';
 export const WHATSAPP_PHONE_E164 = `+${WHATSAPP_NUMBER}`;
 
+// Mantener en sincronía con firestore.rules (isAdmin). La autorización real se exige en las reglas.
 export const ADMIN_EMAIL = 'cuellar.cuellar.miguel@gmail.com';
 
 export const PRICE_TIERS: readonly PriceTierDefinition[] = [

@@ -6,7 +6,7 @@ export function getTierEntries(prices: TierNumberMap | undefined): ResolvedTier[
   const entries: ResolvedTier[] = [];
   for (const tier of PRICE_TIERS) {
     const value = prices[tier.key];
-    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
       entries.push({ ...tier, amount: value });
     }
   }
@@ -27,19 +27,23 @@ export function getActiveTier(
   if (chosenKey) {
     const chosenVal = product.prices?.[chosenKey];
     const def = PRICE_TIERS.find((t) => t.key === chosenKey);
-    if (def && typeof chosenVal === 'number' && Number.isFinite(chosenVal) && chosenVal >= 0) {
+    if (def && typeof chosenVal === 'number' && Number.isFinite(chosenVal) && chosenVal > 0) {
       return { ...def, amount: chosenVal };
     }
   }
   return cheapestPrice(product.prices);
 }
 
-export function cleanTierMap(map: TierNumberMap | undefined): TierNumberMap {
+export function cleanTierMap(
+  map: TierNumberMap | undefined,
+  allowZero = true
+): TierNumberMap {
   const result: TierNumberMap = {};
   if (!map) return result;
   for (const tier of PRICE_TIERS) {
     const val = map[tier.key];
-    if (typeof val === 'number' && Number.isFinite(val) && val >= 0 && val <= 10_000_000) {
+    const meetsLowerBound = allowZero ? val !== undefined && val >= 0 : val !== undefined && val > 0;
+    if (typeof val === 'number' && Number.isFinite(val) && meetsLowerBound && val <= 10_000_000) {
       result[tier.key] = Math.round(val * 100) / 100;
     }
   }

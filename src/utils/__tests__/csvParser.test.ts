@@ -87,4 +87,26 @@ describe('parseCatalogCsv', () => {
     expect(summary.valid).toHaveLength(53);
     expect(summary.skipped).toEqual([{ rowNumber: 55, reason: 'Sin nombre de producto' }]);
   });
+
+  it('omits zero public sale prices while keeping zero private costs and tracks explicit active/estado', () => {
+    const csv = [
+      'id,name,cat,subcat,genuino,japones,alternativo,cost_genuino,estado',
+      '12,RETEN TRASERO,AUTO,MOTOR,0,180,0,0,pausado',
+      '13,JUNTA TAPA,AUTO,MOTOR,90,0,,50,',
+    ].join('\n');
+
+    const summary = parseCatalogCsv(csv);
+    expect(summary.valid).toHaveLength(2);
+
+    const first = summary.valid[0];
+    expect(first.product.prices).toEqual({ japones: 180 });
+    expect(first.cost.costs).toEqual({ genuino: 0 });
+    expect(first.product.active).toBe(false);
+    expect(first.hasExplicitActive).toBe(true);
+
+    const second = summary.valid[1];
+    expect(second.product.prices).toEqual({ genuino: 90 });
+    expect(second.product.active).toBe(true);
+    expect(second.hasExplicitActive).toBe(false);
+  });
 });

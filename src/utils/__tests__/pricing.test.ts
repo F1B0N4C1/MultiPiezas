@@ -12,9 +12,10 @@ describe('cheapestPrice', () => {
     expect(cheapestPrice(undefined)).toBeNull();
   });
 
-  it('supports zero as a valid numeric price', () => {
+  it('omits zero sale prices so they render and quote as Consultar', () => {
     const result = cheapestPrice({ genuino: 0, japones: 50 });
-    expect(result).toMatchObject({ key: 'genuino', amount: 0 });
+    expect(result).toMatchObject({ key: 'japones', amount: 50 });
+    expect(cheapestPrice({ genuino: 0, alternativo: 0 })).toBeNull();
   });
 });
 
@@ -29,11 +30,17 @@ describe('getActiveTier', () => {
     expect(tier).toMatchObject({ key: 'japones', label: 'Japonés', amount: 50 });
   });
 
-  it('falls back to cheapestPrice if selected tier is missing or unavailable', () => {
+  it('falls back to cheapestPrice if selected tier is missing, unavailable, or zero', () => {
     expect(getActiveTier(product, {})).toMatchObject({ key: 'alternativo', amount: 35 });
     expect(
       getActiveTier({ id: 'legacy-2', prices: { genuino: 100 } }, { 'legacy-2': 'alternativo' })
     ).toMatchObject({ key: 'genuino', amount: 100 });
+    expect(
+      getActiveTier(
+        { id: 'legacy-3', prices: { genuino: 180, alternativo: 0 } },
+        { 'legacy-3': 'alternativo' }
+      )
+    ).toMatchObject({ key: 'genuino', amount: 180 });
   });
 });
 
@@ -65,5 +72,10 @@ describe('cleanTierMap', () => {
 
     expect(cleanTierMap(dirty)).toEqual({ genuino: 80.56 });
     expect(cleanTierMap(undefined)).toEqual({});
+  });
+
+  it('supports omitting zero for public sale prices while keeping zero for private costs', () => {
+    expect(cleanTierMap({ genuino: 0, japones: 120 }, false)).toEqual({ japones: 120 });
+    expect(cleanTierMap({ genuino: 0, japones: 120 }, true)).toEqual({ genuino: 0, japones: 120 });
   });
 });

@@ -80,4 +80,39 @@ describe('buildMessageWithinLimit', () => {
     expect(msg.split('\n').some((line) => line.trim() === '…')).toBe(false);
     expect(msg).not.toMatch(/\n\n…\n\n/);
   });
+
+  it('never exceeds SAFE_WA_URL_LENGTH even with extreme names, long codes, and heavy encoding', () => {
+    const encodedName = 'Ñandú & Óscar #% / '.repeat(14); // 266 chars with heavy % encoding
+    const heavyItems: Product[] = Array.from({ length: 10 }, (_, idx) => ({
+      id: `heavy-${idx + 1}`,
+      name: `Piñón cigüeñal & árbol de levas #${idx + 1} ${'óñ%&/'.repeat(24)}`.slice(0, 160),
+      codigo: `OEM-Ñ#%/${String(idx).repeat(20)}`.slice(0, 80),
+      cat: 'auto',
+      subcat: 'MOTOR',
+      prices: { genuino: 1200 },
+      img: '',
+      desc: '',
+      active: true,
+    }));
+
+    const msg = buildMessageWithinLimit(encodedName, 'Comentario & prueba #1 %', heavyItems, {});
+    expect(buildWhatsappUrl(msg).length).toBeLessThanOrEqual(SAFE_WA_URL_LENGTH);
+  });
+
+  it('treats zero sale price as Consultar precio when prices are included', () => {
+    const zeroItem: Product = {
+      id: 'zero-1',
+      name: 'Empaque culata',
+      codigo: '',
+      cat: 'auto',
+      subcat: 'MOTOR',
+      prices: { alternativo: 0 },
+      img: '',
+      desc: '',
+      active: true,
+    };
+    const msg = buildMessageWithinLimit('Ana', '', [zeroItem], {});
+    expect(msg).toContain('Consultar precio');
+    expect(msg).not.toContain('0 Bs.');
+  });
 });

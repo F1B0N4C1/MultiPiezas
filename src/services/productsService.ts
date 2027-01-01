@@ -37,7 +37,7 @@ function normalizeProductPayload(input: ProductInput): Record<string, unknown> {
     codigo: cleanSpaces(input.codigo).slice(0, 80),
     cat: (cleanSpaces(input.cat).toLowerCase() || 'auto').slice(0, 60),
     subcat: (cleanSpaces(input.subcat) || 'Otros').slice(0, 80),
-    prices: cleanTierMap(input.prices),
+    prices: cleanTierMap(input.prices, false),
     img: sanitizeImageUrl(input.img).slice(0, 2048),
     desc: cleanSpaces(input.desc).slice(0, 1000),
     active: Boolean(input.active),
@@ -56,7 +56,7 @@ function normalizeProductPayload(input: ProductInput): Record<string, unknown> {
 function normalizeCostPayload(productId: string, input: ProductCostInput): Record<string, unknown> {
   return {
     productId,
-    costs: cleanTierMap(input.costs),
+    costs: cleanTierMap(input.costs, true),
     notes: cleanSpaces(input.notes).slice(0, 1000),
   };
 }
@@ -69,7 +69,7 @@ function mapDocToProduct(id: string, data: Record<string, unknown>): Product {
     codigo: typeof data.codigo === 'string' ? data.codigo : '',
     cat: typeof data.cat === 'string' ? data.cat : 'auto',
     subcat: typeof data.subcat === 'string' ? data.subcat : 'Otros',
-    prices: cleanTierMap(data.prices as Product['prices']),
+    prices: cleanTierMap(data.prices as Product['prices'], false),
     img: sanitizeImageUrl(typeof data.img === 'string' ? data.img : ''),
     desc: typeof data.desc === 'string' ? data.desc : '',
     active: data.active === true,
@@ -235,7 +235,10 @@ export async function batchImportProducts(rows: ParsedImportRow[]): Promise<numb
       getDocs(collection(firestore, PRODUCTS_COL)),
       getDocs(collection(firestore, COSTS_COL)),
     ]);
-    const existingProductIds = new Set(existingProductsSnap.docs.map((d) => d.id));
+    const existingProductsActive = new Map<string, boolean>();
+    for (const d of existingProductsSnap.docs) {
+      existingProductsActive.set(d.id, d.data()?.active === true);
+    }
     const existingCostIds = new Set(existingCostsSnap.docs.map((d) => d.id));
 
     for (let i = 0; i < uniqueRows.length; i += chunkSize) {
@@ -246,18 +249,23 @@ export async function batchImportProducts(rows: ParsedImportRow[]): Promise<numb
         const prodRef = doc(firestore, PRODUCTS_COL, row.docId);
         const prodPayload = normalizeProductPayload(row.product);
 
-        if (existingProductIds.has(row.docId)) {
+        if (existingProductsActive.has(row.docId)) {
+          const preservedActive = row.hasExplicitActive
+            ? Boolean(row.product.active)
+            : (existingProductsActive.get(row.docId) ?? true);
           batch.update(prodRef, {
             ...prodPayload,
+            active: preservedActive,
             updatedAt: serverTimestamp(),
           });
+          existingProductsActive.set(row.docId, preservedActive);
         } else {
           batch.set(prodRef, {
             ...prodPayload,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
-          existingProductIds.add(row.docId);
+          existingProductsActive.set(row.docId, Boolean(row.product.active));
         }
 
         if (row.hasCosts) {
