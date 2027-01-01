@@ -153,7 +153,7 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
                 ? 'Desde'
                 : activeTier?.label}
           </span>
-          <span className="truncate text-[14px] font-bold leading-tight tabular-nums text-text sm:text-base">
+          <span className="truncate text-[14px] font-bold leading-tight tabular-nums text-white sm:text-base">
             {activeTier ? formatBs(activeTier.amount) : 'Consultar'}
           </span>
         </span>

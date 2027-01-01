@@ -57,7 +57,7 @@ export function ProductCard({
               loading="lazy"
               decoding="async"
               onError={() => setFailedSrc(imgSrc)}
-              className="h-full w-full object-cover brightness-[0.94] contrast-[1.03]"
+              className="h-full w-full object-cover brightness-100 contrast-[1.04]"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-surface-elevated to-surface px-3 text-center">

@@ -29,12 +29,12 @@ export const CATEGORY_LABELS: Record<string, { label: string; emoji: string; bad
   auto: {
     label: 'Autos',
     emoji: '🚗',
-    badgeClass: 'border border-blue-400/50 bg-zinc-950/75 text-blue-200 backdrop-blur-sm',
+    badgeClass: 'border border-blue-400/40 bg-blue-600/90 text-white shadow-sm backdrop-blur-xs',
   },
   moto: {
     label: 'Motos',
     emoji: '🏍️',
-    badgeClass: 'border border-amber-400/50 bg-zinc-950/75 text-amber-200 backdrop-blur-sm',
+    badgeClass: 'border border-amber-400/40 bg-amber-700/90 text-white shadow-sm backdrop-blur-xs',
   },
 };
 
@@ -52,6 +52,6 @@ export function getCategoryMeta(cat: string): { label: string; emoji: string; ba
     label: capitalized,
     shortLabel: capitalized,
     emoji: '🔧',
-    badgeClass: 'border border-white/25 bg-zinc-950/75 text-zinc-100 backdrop-blur-sm',
+    badgeClass: 'border border-white/20 bg-zinc-800/90 text-zinc-100 shadow-sm',
   };
 }
