@@ -89,8 +89,9 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
       }
     };
 
-    const prevOverflow = mq.matches ? document.body.style.overflow : '';
-    if (mq.matches) {
+    const lockedScroll = mq.matches;
+    const prevOverflow = lockedScroll ? document.body.style.overflow : '';
+    if (lockedScroll) {
       document.body.style.overflow = 'hidden';
     }
 
@@ -101,7 +102,7 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
 
     return () => {
       mq.removeEventListener('change', onMqChange);
-      if (mq.matches) {
+      if (lockedScroll) {
         document.body.style.overflow = prevOverflow;
       }
       document.removeEventListener('mousedown', onClickOutside);

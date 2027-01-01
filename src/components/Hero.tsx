@@ -46,7 +46,7 @@ export function Hero() {
             WhatsApp. Envíos a todo Bolivia desde Santa Cruz.
           </p>
 
-          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3">
+          <div className="mt-6 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3">
             <a
               href="#catalogo"
               className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-primary px-4 py-3 text-center text-sm font-bold text-zinc-950 transition hover:bg-primary-hover active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-[15px]"

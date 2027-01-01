@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, MessageCircle, RefreshCw, Search } from 'lucide-react';
+import { AlertTriangle, ChevronDown, MessageCircle, RefreshCw, Search } from 'lucide-react';
 import {
   DESKTOP_BREAKPOINT_PX,
   PAGE_SIZE_DESKTOP,
@@ -181,18 +181,24 @@ export function CatalogSection({
             />
           </div>
 
-          <select
-            value={sortBy}
-            onChange={(e) => handleSortChange(e.target.value as SortOption)}
-            aria-label="Ordenar productos"
-            className="order-3 min-h-[44px] w-full cursor-pointer rounded-full border border-white/10 bg-surface px-3.5 py-2 text-base text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:order-2 sm:min-h-0 sm:w-auto sm:px-4 sm:text-sm"
-          >
-            <option value="default">Relevancia</option>
-            <option value="name-asc">Nombre (A-Z)</option>
-            <option value="name-desc">Nombre (Z-A)</option>
-            <option value="price-asc">Menor precio</option>
-            <option value="price-desc">Mayor precio</option>
-          </select>
+          <div className="relative order-3 w-full sm:order-2 sm:w-auto">
+            <select
+              value={sortBy}
+              onChange={(e) => handleSortChange(e.target.value as SortOption)}
+              aria-label="Ordenar productos"
+              className="min-h-[44px] w-full cursor-pointer appearance-none rounded-full border border-white/10 bg-surface py-2 pl-3.5 pr-9 text-base text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:min-h-0 sm:w-auto sm:pl-4 sm:pr-10 sm:text-sm"
+            >
+              <option value="default">Relevancia</option>
+              <option value="name-asc">Nombre (A-Z)</option>
+              <option value="name-desc">Nombre (Z-A)</option>
+              <option value="price-asc">Menor precio</option>
+              <option value="price-desc">Mayor precio</option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+              aria-hidden="true"
+            />
+          </div>
         </div>
       </div>
 

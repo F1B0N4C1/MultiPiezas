@@ -468,7 +468,7 @@ export function ProductFormModal({
                     }}
                     placeholder="Ej: Retén de cigüeñal 5A-4A"
                     maxLength={180}
-                    className={`w-full rounded-xl border bg-bg px-3.5 py-2.5 text-sm text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 ${
+                    className={`w-full rounded-xl border bg-bg px-3.5 py-2.5 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                       errors.name
                         ? 'border-destructive focus:ring-destructive/40'
                         : 'border-border focus:border-primary focus:ring-primary/30'
@@ -496,7 +496,7 @@ export function ProductFormModal({
                     }}
                     placeholder="90311-80003"
                     maxLength={100}
-                    className={`w-full rounded-xl border bg-bg px-3.5 py-2.5 font-mono text-sm text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 ${
+                    className={`w-full rounded-xl border bg-bg px-3.5 py-2.5 font-mono text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                       errors.codigo
                         ? 'border-destructive focus:ring-destructive/40'
                         : 'border-border focus:border-primary focus:ring-primary/30'
@@ -522,7 +522,7 @@ export function ProductFormModal({
                     }}
                     placeholder="Elegí o escribí (auto, moto...)"
                     maxLength={80}
-                    className={`w-full rounded-xl border bg-bg px-3.5 py-2.5 text-sm text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 ${
+                    className={`w-full rounded-xl border bg-bg px-3.5 py-2.5 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                       errors.cat
                         ? 'border-destructive focus:ring-destructive/40'
                         : 'border-border focus:border-primary focus:ring-primary/30'
@@ -576,7 +576,7 @@ export function ProductFormModal({
                     }}
                     placeholder="Ej: MOTOR, CAJA, FAROLES"
                     maxLength={100}
-                    className={`w-full rounded-xl border bg-bg px-3.5 py-2.5 text-sm text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 ${
+                    className={`w-full rounded-xl border bg-bg px-3.5 py-2.5 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                       errors.subcat
                         ? 'border-destructive focus:ring-destructive/40'
                         : 'border-border focus:border-primary focus:ring-primary/30'
@@ -605,7 +605,7 @@ export function ProductFormModal({
                   }}
                   placeholder="Ej: 80*100*8.50 cigüeñal trasero Toyota Corolla"
                   maxLength={1100}
-                  className={`w-full resize-y rounded-xl border bg-bg px-3.5 py-2.5 text-sm text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 ${
+                  className={`w-full resize-y rounded-xl border bg-bg px-3.5 py-2.5 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                     errors.desc
                       ? 'border-destructive focus:ring-destructive/40'
                       : 'border-border focus:border-primary focus:ring-primary/30'
@@ -635,7 +635,7 @@ export function ProductFormModal({
                     }}
                     placeholder="https://ik.imagekit.io/..."
                     maxLength={2100}
-                    className={`w-full rounded-xl border bg-bg px-3.5 py-2.5 text-sm text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 ${
+                    className={`w-full rounded-xl border bg-bg px-3.5 py-2.5 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                       errors.img || imgValidationError
                         ? 'border-destructive focus:ring-destructive/40'
                         : 'border-border focus:border-primary focus:ring-primary/30'
@@ -702,7 +702,7 @@ export function ProductFormModal({
                         value={prices[tier.key]}
                         onChange={(e) => handlePriceChange(tier.key, e.target.value)}
                         placeholder="0"
-                        className={`w-full rounded-xl border bg-bg py-2.5 pl-3.5 pr-10 text-sm text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 ${
+                        className={`w-full rounded-xl border bg-bg py-2.5 pl-3.5 pr-10 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                           errors.prices?.[tier.key]
                             ? 'border-destructive focus:ring-destructive/40'
                             : 'border-border focus:border-primary focus:ring-primary/30'
@@ -772,7 +772,7 @@ export function ProductFormModal({
                             value={costs[tier.key]}
                             onChange={(e) => handleCostChange(tier.key, e.target.value)}
                             placeholder="Costo de compra"
-                            className={`w-full rounded-lg border bg-surface py-2 pl-3 pr-10 text-sm text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 ${
+                            className={`w-full rounded-lg border bg-surface py-2 pl-3 pr-10 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                               errors.costs?.[tier.key]
                                 ? 'border-destructive focus:ring-destructive/40'
                                 : 'border-border focus:border-amber focus:ring-amber/30'
@@ -822,7 +822,7 @@ export function ProductFormModal({
                   }}
                   placeholder="Ej: Proveedor Repuestos Japón, llega los martes, último pedido 10 u."
                   maxLength={1100}
-                  className={`w-full resize-y rounded-xl border bg-bg px-3.5 py-2.5 text-sm text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 ${
+                  className={`w-full resize-y rounded-xl border bg-bg px-3.5 py-2.5 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                     errors.notes
                       ? 'border-destructive focus:ring-destructive/40'
                       : 'border-border focus:border-amber focus:ring-amber/30'
