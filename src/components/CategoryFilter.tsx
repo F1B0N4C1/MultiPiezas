@@ -108,13 +108,13 @@ export function CategoryFilter({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="categoriesPanel"
-        className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-2 text-sm font-semibold transition sm:min-h-0 sm:w-auto sm:gap-2 sm:px-4 ${
+        className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 text-sm font-medium transition sm:min-h-0 sm:w-auto sm:gap-2 sm:px-4 ${
           open || selectedCat !== 'todos'
             ? 'border-primary bg-primary/10 text-green-300'
-            : 'border-white/10 bg-white/5 text-text hover:border-white/25'
+            : 'border-white/15 bg-surface text-text hover:border-white/25'
         }`}
       >
-        <Menu className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <Menu className="hidden h-4 w-4 shrink-0 min-[360px]:block" aria-hidden="true" />
         <span className="truncate sm:max-w-[200px]">{toggleLabel}</span>
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}

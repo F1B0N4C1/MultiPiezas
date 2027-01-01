@@ -168,7 +168,7 @@ export function CatalogSection({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Buscar repuesto o código..."
               aria-label="Buscar repuesto"
-              className="min-h-[44px] w-full rounded-full border border-white/10 bg-white/5 py-2 pl-10 pr-4 text-base text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:min-h-0 sm:text-sm"
+              className="min-h-[44px] w-full rounded-full border border-white/15 bg-surface py-2 pl-10 pr-4 text-base font-medium text-text placeholder:font-normal placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:min-h-0 sm:text-sm"
             />
           </div>
 
@@ -186,7 +186,7 @@ export function CatalogSection({
               value={sortBy}
               onChange={(e) => handleSortChange(e.target.value as SortOption)}
               aria-label="Ordenar productos"
-              className="min-h-[44px] w-full cursor-pointer appearance-none rounded-full border border-white/10 bg-surface py-2 pl-3.5 pr-9 text-base text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:min-h-0 sm:w-auto sm:pl-4 sm:pr-10 sm:text-sm"
+              className="min-h-[44px] w-full cursor-pointer appearance-none rounded-full border border-white/15 bg-surface py-2 pl-3.5 pr-9 text-base font-medium text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:min-h-0 sm:w-auto sm:pl-4 sm:pr-10 sm:text-sm"
             >
               <option value="default">Relevancia</option>
               <option value="name-asc">Nombre (A-Z)</option>
@@ -246,21 +246,40 @@ export function CatalogSection({
           </div>
         </div>
       ) : filteredAndSorted.length === 0 ? (
-        <div className="py-12 text-center text-text-muted animate-fade-in">
-          <p className="mb-4 text-base">
+        <div className="mx-auto my-6 max-w-md rounded-2xl border border-dashed border-white/15 bg-surface/50 px-6 py-12 text-center animate-fade-in">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-white/5 text-text-muted">
+            <Search className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <p className="mb-1.5 text-base font-semibold text-text">
             {hasActiveFilters
-              ? 'No se encontraron repuestos con esos filtros.'
-              : 'Todavía no hay repuestos publicados en el catálogo.'}
+              ? 'No encontramos repuestos con esos filtros'
+              : 'Todavía no hay repuestos publicados'}
           </p>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={handleClearFilters}
-              className="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/5 px-6 py-2.5 text-sm font-bold text-text transition hover:bg-white/10"
+          <p className="mb-6 text-sm text-text-muted">
+            {hasActiveFilters
+              ? 'Probá otra búsqueda o consultanos directo por la pieza que necesitás.'
+              : 'Estamos actualizando el catálogo. Escribinos y te cotizamos al instante.'}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/15 bg-surface px-5 py-2.5 text-sm font-semibold text-text transition hover:border-white/25 hover:bg-white/5"
+              >
+                Limpiar filtros
+              </button>
+            )}
+            <a
+              href={`https://wa.me/${WHATSAPP_NUMBER}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
             >
-              Limpiar filtros
-            </button>
-          )}
+              <MessageCircle className="h-4 w-4 text-primary" aria-hidden="true" />
+              Consultar por WhatsApp
+            </a>
+          </div>
         </div>
       ) : (
         <>

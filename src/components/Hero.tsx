@@ -24,12 +24,12 @@ export function Hero() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(10,10,12,0.88)_0%,rgba(220,38,38,0.28)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0a0a0c]/92 via-[#0a0a0c]/70 to-[#0a0a0c]/30"
       />
 
       <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-24">
         <div className="max-w-2xl">
-          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-green-300 sm:mb-5">
+          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-zinc-200 sm:mb-5">
             <span
               className="h-2 w-2 rounded-full bg-primary animate-pulse-soft"
               aria-hidden="true"
@@ -55,7 +55,7 @@ export function Hero() {
             </a>
             <a
               href="#como-funciona"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/15 bg-white/5 px-4 py-3 text-center text-sm font-bold text-text transition hover:bg-white/10 active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-[15px]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/25 bg-white/10 px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-white/15 active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-[15px]"
             >
               Cómo funciona
             </a>

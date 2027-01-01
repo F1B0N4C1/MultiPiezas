@@ -40,7 +40,7 @@ export function HowItWorks() {
               <div
                 key={step.number}
                 className={`overflow-hidden rounded-2xl border bg-surface transition ${
-                  isOpen ? 'border-primary' : 'border-border'
+                  isOpen ? 'border-white/25' : 'border-border'
                 }`}
               >
                 <button
@@ -50,13 +50,13 @@ export function HowItWorks() {
                   onClick={() => setOpenIndex(isOpen ? null : idx)}
                   className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left focus-visible:outline-offset-[-2px]"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-lg font-bold text-primary">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-lg font-bold text-text">
                     {step.number}
                   </span>
                   <span className="flex-1 text-base font-bold text-text">{step.title}</span>
                   <ChevronDown
                     className={`h-5 w-5 shrink-0 text-text-muted transition-transform ${
-                      isOpen ? 'rotate-180 text-primary' : ''
+                      isOpen ? 'rotate-180 text-text' : ''
                     }`}
                     aria-hidden="true"
                   />
@@ -76,10 +76,10 @@ export function HowItWorks() {
           {STEPS.map((step) => (
             <div
               key={step.number}
-              className="rounded-2xl border border-border bg-surface p-6 transition hover:-translate-y-1 hover:border-primary hover:shadow-xl hover:shadow-black/30"
+              className="rounded-2xl border border-border bg-surface p-6 transition hover:-translate-y-1 hover:border-white/25 hover:shadow-xl hover:shadow-black/30"
             >
               <div className="mb-3 flex items-center gap-3.5">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-2xl font-bold text-primary">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-2xl font-bold text-text">
                   {step.number}
                 </span>
                 <h3 className="text-lg font-bold text-text">{step.title}</h3>

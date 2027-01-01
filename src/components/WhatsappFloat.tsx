@@ -27,7 +27,7 @@ export function WhatsappFloat({ cartCount = 0, onClick }: WhatsappFloatProps) {
             ? `Consultar por WhatsApp (${cartCount} seleccionados)`
             : 'Consultar por WhatsApp'
         }
-        className="group relative flex h-[52px] w-[52px] items-center justify-center gap-0 overflow-hidden whitespace-nowrap rounded-full bg-primary text-white shadow-[0_10px_30px_rgba(37,211,102,0.4)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-[0_14px_34px_rgba(37,211,102,0.45)] [@media(hover:hover)]:hover:w-auto [@media(hover:hover)]:hover:gap-2 [@media(hover:hover)]:hover:px-5 [@media(hover:hover)]:focus-visible:w-auto [@media(hover:hover)]:focus-visible:gap-2 [@media(hover:hover)]:focus-visible:px-5"
+        className="group relative flex h-12 w-12 items-center justify-center gap-0 overflow-hidden whitespace-nowrap rounded-full bg-primary text-white ring-4 ring-bg/85 shadow-2xl shadow-black/60 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-hover sm:h-13 sm:w-13 [@media(hover:hover)]:hover:w-auto [@media(hover:hover)]:hover:gap-2 [@media(hover:hover)]:hover:px-5 [@media(hover:hover)]:focus-visible:w-auto [@media(hover:hover)]:focus-visible:gap-2 [@media(hover:hover)]:focus-visible:px-5"
       >
         <WhatsappIcon className="h-[30px] w-[30px] shrink-0 text-white" />
         <span className="max-w-0 text-sm font-bold text-zinc-950 opacity-0 transition-all duration-200 [@media(hover:hover)]:group-hover:max-w-[200px] [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-visible:max-w-[200px] [@media(hover:hover)]:group-focus-visible:opacity-100">
