@@ -190,7 +190,7 @@ export function CatalogSection({
               value={sortBy}
               onChange={(e) => handleSortChange(e.target.value as SortOption)}
               aria-label="Ordenar productos"
-              className="min-h-[44px] w-full cursor-pointer appearance-none rounded-full border border-white/15 bg-surface py-2 pl-3.5 pr-9 text-base font-medium text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:min-h-0 sm:w-auto sm:pl-4 sm:pr-10 sm:text-sm"
+              className="min-h-[44px] w-full cursor-pointer appearance-none rounded-full border border-white/15 bg-surface py-2 pl-2.5 pr-7 text-base font-medium text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 min-[360px]:pl-3.5 min-[360px]:pr-9 sm:min-h-0 sm:w-auto sm:pl-4 sm:pr-10 sm:text-sm"
             >
               <option value="default">Relevancia</option>
               <option value="name-asc">Nombre (A-Z)</option>
@@ -199,7 +199,7 @@ export function CatalogSection({
               <option value="price-desc">Mayor precio</option>
             </select>
             <ChevronDown
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+              className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted min-[360px]:right-3"
               aria-hidden="true"
             />
           </div>
