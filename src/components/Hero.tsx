@@ -7,7 +7,7 @@ export function Hero() {
   const hero1600 = getOptimizedImageUrl(HERO_BG_URL, { width: 1600, quality: 75 });
 
   return (
-    <section className="relative overflow-hidden bg-[#0a0a0c]">
+    <section className="relative overflow-hidden bg-hero-dark">
       <img
         src={hero1600 || HERO_BG_URL}
         srcSet={

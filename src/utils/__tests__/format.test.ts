@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanSpaces, formatBs, normalizeText, parsePriceNumber } from '../format';
+import { cleanSpaces, formatBs, normalizeCode, normalizeText, parsePriceNumber } from '../format';
 
 describe('parsePriceNumber', () => {
   it('parses decimal prices with dot or comma', () => {
@@ -62,5 +62,13 @@ describe('cleanSpaces', () => {
   it('collapses repeated whitespace and trims ends', () => {
     expect(cleanSpaces('  RETEN   DE\tCAJA\nCHICO  ')).toBe('RETEN DE CAJA CHICO');
     expect(cleanSpaces('')).toBe('');
+  });
+});
+
+describe('normalizeCode', () => {
+  it('strips spaces, hyphens, underscores, dots, and slashes', () => {
+    expect(normalizeCode('04465-0K240')).toBe('044650k240');
+    expect(normalizeCode(' 90311 / 80.003_A ')).toBe('9031180003a');
+    expect(normalizeCode('')).toBe('');
   });
 });

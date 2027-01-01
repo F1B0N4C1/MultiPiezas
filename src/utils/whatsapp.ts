@@ -135,17 +135,22 @@ function buildMessage(
   return msg;
 }
 
+export interface WhatsappMessageMeta {
+  message: string;
+  pricesOmittedForLength: boolean;
+}
+
 /**
  * Construye el mensaje de WhatsApp degradando progresivamente para garantizar
  * siempre buildWhatsappUrl(msg).length <= SAFE_WA_URL_LENGTH (incluso con cantidades, tildes y símbolos).
  */
-export function buildMessageWithinLimit(
+export function buildMessageWithMeta(
   name: string,
   comment: string,
   items: Product[],
   selectedTier: Record<string, PriceTierKey>,
   quantities?: Record<string, number>
-): string {
+): WhatsappMessageMeta {
   const cleanName = name.trim();
   const steps: BuildOpts[] = [
     { withPrices: true, commentMaxChars: null, maxItems: null, nameMaxChars: null, itemNameMaxChars: null, codeMaxChars: null },
@@ -162,7 +167,10 @@ export function buildMessageWithinLimit(
   for (const step of steps) {
     lastMsg = buildMessage(cleanName, comment, items, selectedTier, quantities, step);
     if (buildWhatsappUrl(lastMsg).length <= SAFE_WA_URL_LENGTH) {
-      return lastMsg;
+      return {
+        message: lastMsg,
+        pricesOmittedForLength: items.length > 0 && !step.withPrices,
+      };
     }
   }
 
@@ -172,7 +180,20 @@ export function buildMessageWithinLimit(
   const ellipsis = '…';
   const maxContentEncoded = Math.max(0, maxEncoded - encodeURIComponent(ellipsis).length);
   const hardTrimmed = sliceToEncodedLength(lastMsg, maxContentEncoded);
-  return hardTrimmed ? `${hardTrimmed}${ellipsis}` : '';
+  return {
+    message: hardTrimmed ? `${hardTrimmed}${ellipsis}` : '',
+    pricesOmittedForLength: items.length > 0,
+  };
+}
+
+export function buildMessageWithinLimit(
+  name: string,
+  comment: string,
+  items: Product[],
+  selectedTier: Record<string, PriceTierKey>,
+  quantities?: Record<string, number>
+): string {
+  return buildMessageWithMeta(name, comment, items, selectedTier, quantities).message;
 }
 
 export function openWhatsappMessage(

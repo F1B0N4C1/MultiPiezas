@@ -5,6 +5,9 @@
   --color-surface: #1c1a18;
   --color-surface-elevated: #24211e;
   --color-border: #2c2a27;
+  --color-footer: #050505;
+  --color-hero-dark: #0a0a0c;
+  --color-selected-bg: #0d160e;
   --color-text: #e8e6e3;
   --color-text-muted: #a1a1aa;
   --color-text-dim: #8a8886;
@@ -72,6 +75,10 @@
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+
+  .bg-primary:focus-visible {
+    outline-color: #ffffff;
   }
 
   section {

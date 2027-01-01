@@ -9,7 +9,7 @@ export const ADMIN_EMAIL = 'cuellar.cuellar.miguel@gmail.com';
 export const PRICE_TIERS: readonly PriceTierDefinition[] = [
   { key: 'genuino', label: 'Genuino', dotClass: 'bg-primary', textClass: 'text-primary' },
   { key: 'japones', label: 'Japonés', dotClass: 'bg-amber', textClass: 'text-amber' },
-  { key: 'alternativo', label: 'Alternativo', dotClass: 'bg-blue', textClass: 'text-blue' },
+  { key: 'alternativo', label: 'Alternativo', dotClass: 'bg-blue', textClass: 'text-blue-400' },
 ] as const;
 
 export const CATALOG_CACHE_KEY = 'multipiezas-catalog-cache-v3';

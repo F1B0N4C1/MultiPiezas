@@ -20,6 +20,7 @@ export function CategoryFilter({
   const [mobileStep, setMobileStep] = useState<'categories' | 'subcategories'>('categories');
   const [previewCat, setPreviewCat] = useState<string>(selectedCat);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -41,6 +42,11 @@ export function CategoryFilter({
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [products, previewCat]);
 
+  const previewCount = useMemo(() => {
+    if (previewCat === 'todos') return products.length;
+    return products.filter((p) => p.cat.toLowerCase() === previewCat).length;
+  }, [products, previewCat]);
+
   const closePanel = (returnFocus = false) => {
     setOpen(false);
     setMobileStep('categories');
@@ -58,6 +64,24 @@ export function CategoryFilter({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         closePanel(true);
+        return;
+      }
+      if (e.key === 'Tab' && panelRef.current) {
+        const focusable = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -131,8 +155,10 @@ export function CategoryFilter({
           />
 
           <div
+            ref={panelRef}
             id="categoriesPanel"
             role="dialog"
+            aria-modal="true"
             aria-label="Filtrar por categoría"
             className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col bg-surface animate-slide-up md:absolute md:inset-auto md:left-0 md:top-[calc(100%+0.5rem)] md:h-auto md:w-[640px] md:max-w-[90vw] md:overflow-hidden md:rounded-2xl md:border md:border-white/10 md:shadow-2xl md:animate-scale-in"
           >
@@ -141,7 +167,7 @@ export function CategoryFilter({
                 <button
                   type="button"
                   onClick={() => setMobileStep('categories')}
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-text-muted hover:text-text md:hidden"
+                  className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-text-muted hover:text-text md:hidden"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   <span>{previewMeta.label}</span>
@@ -161,7 +187,7 @@ export function CategoryFilter({
                 type="button"
                 onClick={() => closePanel(true)}
                 aria-label="Cerrar panel de categorías"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/5 text-text transition hover:bg-white/10"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-white/5 text-text transition hover:bg-white/10 md:h-9 md:w-9"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -177,7 +203,7 @@ export function CategoryFilter({
                   type="button"
                   aria-pressed={selectedCat === 'todos'}
                   onClick={() => handleChooseCat('todos')}
-                  className={`mb-1 block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
+                  className={`mb-1 block min-h-[44px] w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold tabular-nums transition ${
                     selectedCat === 'todos'
                       ? 'bg-primary/15 text-green-300'
                       : 'text-text-muted hover:bg-white/5 hover:text-text'
@@ -194,7 +220,7 @@ export function CategoryFilter({
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => handleChooseCat(cat)}
-                      className={`mb-1 block w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
+                      className={`mb-1 block min-h-[44px] w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold tabular-nums transition ${
                         isActive
                           ? 'bg-primary/15 text-green-300'
                           : 'text-text-muted hover:bg-white/5 hover:text-text'
@@ -221,38 +247,50 @@ export function CategoryFilter({
                       : 'No hay subcategorías adicionales para esta categoría.'}
                   </p>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
-                    <button
-                      type="button"
-                      aria-pressed={selectedCat === previewCat && selectedSubcat === 'todos'}
-                      onClick={() => handleChooseSubcat('todos')}
-                      className={`flex min-h-[44px] w-full items-center rounded-lg px-3 py-2 text-left text-sm transition ${
-                        selectedCat === previewCat && selectedSubcat === 'todos'
-                          ? 'bg-primary/15 font-semibold text-green-300'
-                          : 'text-text-muted hover:bg-white/5 hover:text-text'
-                      }`}
-                    >
-                      Todas las subcategorías
-                    </button>
-                    {subcategories.map(([subcat, count]) => {
-                      const isActive =
-                        selectedCat === previewCat && selectedSubcat === subcat;
-                      return (
-                        <button
-                          key={subcat}
-                          type="button"
-                          aria-pressed={isActive}
-                          onClick={() => handleChooseSubcat(subcat)}
-                          className={`flex min-h-[44px] w-full items-center rounded-lg px-3 py-2 text-left text-sm transition ${
-                            isActive
-                              ? 'bg-primary/15 font-semibold text-green-300'
-                              : 'text-text-muted hover:bg-white/5 hover:text-text'
-                          }`}
-                        >
-                          {subcat} ({count})
-                        </button>
-                      );
-                    })}
+                  <div className="space-y-3">
+                    {previewMeta && (
+                      <button
+                        type="button"
+                        onClick={() => handleChooseSubcat('todos')}
+                        className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-white/10 px-4 py-2.5 text-sm font-bold tabular-nums text-white transition hover:bg-white/15 md:hidden"
+                      >
+                        Ver todos en {previewMeta.label} ({previewCount})
+                      </button>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                      <button
+                        type="button"
+                        aria-pressed={selectedCat === previewCat && selectedSubcat === 'todos'}
+                        onClick={() => handleChooseSubcat('todos')}
+                        className={`hidden min-h-[44px] w-full items-center rounded-lg px-3 py-2 text-left text-sm transition md:flex ${
+                          selectedCat === previewCat && selectedSubcat === 'todos'
+                            ? 'bg-primary/15 font-semibold text-green-300'
+                            : 'text-text-muted hover:bg-white/5 hover:text-text'
+                        }`}
+                      >
+                        Todas las subcategorías
+                      </button>
+                      {subcategories.map(([subcat, count]) => {
+                        const isActive =
+                          selectedCat === previewCat && selectedSubcat === subcat;
+                        return (
+                          <button
+                            key={subcat}
+                            type="button"
+                            aria-pressed={isActive}
+                            onClick={() => handleChooseSubcat(subcat)}
+                            className={`flex min-h-[44px] w-full items-center rounded-lg px-3 py-2 text-left text-sm tabular-nums transition ${
+                              isActive
+                                ? 'bg-primary/15 font-semibold text-green-300'
+                                : 'text-text-muted hover:bg-white/5 hover:text-text'
+                            }`}
+                          >
+                            {subcat} ({count})
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>

@@ -10,6 +10,14 @@ export function normalizeText(str: string): string {
 }
 
 /**
+ * Normaliza códigos OEM eliminando separadores comunes (espacios, guiones, puntos, barras).
+ * Ej: "04465-0K240" -> "044650k240"
+ */
+export function normalizeCode(str: string): string {
+  return normalizeText(str).replace(/[\s\-_./]/g, '');
+}
+
+/**
  * Formatea un monto numérico como precio en bolivianos.
  * Ej: 18500 -> "18.500 Bs.", 150.5 -> "150,50 Bs."
  */

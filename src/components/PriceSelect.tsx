@@ -97,6 +97,39 @@ export function PriceSelect({
       if (e.key === 'Escape') {
         setOpen(false);
         toggleRef.current?.focus();
+        return;
+      }
+      if (!menuRef.current) return;
+
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const options = Array.from(
+          menuRef.current.querySelectorAll<HTMLElement>('[role="option"]')
+        );
+        if (options.length === 0) return;
+        e.preventDefault();
+        const currentIndex = options.indexOf(document.activeElement as HTMLElement);
+        const nextIndex =
+          e.key === 'ArrowDown'
+            ? (currentIndex + 1) % options.length
+            : (currentIndex - 1 + options.length) % options.length;
+        options[nextIndex]?.focus();
+        return;
+      }
+
+      if (e.key === 'Tab' && mq.matches) {
+        const focusable = Array.from(
+          menuRef.current.querySelectorAll<HTMLElement>('button:not([disabled])')
+        ).filter((el) => el.offsetParent !== null);
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -197,6 +230,7 @@ export function PriceSelect({
                 <div
                   ref={menuRef}
                   role="listbox"
+                  aria-modal="true"
                   aria-label={`Calidades para ${product.name}`}
                   className="w-full rounded-t-2xl border-t border-white/15 bg-surface-elevated p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl animate-slide-up"
                 >

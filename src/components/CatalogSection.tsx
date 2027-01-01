@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ChevronDown, MessageCircle, RefreshCw, Search } from 'lucide-react';
+import { AlertTriangle, ChevronDown, MessageCircle, RefreshCw, Search, X } from 'lucide-react';
 import {
   DESKTOP_BREAKPOINT_PX,
+  getCategoryMeta,
   PAGE_SIZE_DESKTOP,
   PAGE_SIZE_MOBILE,
   WHATSAPP_NUMBER,
 } from '../config/constants';
 import type { PriceTierKey, Product, SortOption } from '../types/product';
-import { normalizeText } from '../utils/format';
+import { normalizeCode, normalizeText } from '../utils/format';
 import { cheapestPrice } from '../utils/pricing';
 import { CategoryFilter } from './CategoryFilter';
 import { Pagination } from './Pagination';
@@ -31,19 +32,30 @@ function sortableAmount(p: Product, missingValue: number): number {
   return cheapest ? cheapest.amount : missingValue;
 }
 
+function getResponsivePageSize(): number {
+  return typeof window !== 'undefined' && window.innerWidth >= DESKTOP_BREAKPOINT_PX
+    ? PAGE_SIZE_DESKTOP
+    : PAGE_SIZE_MOBILE;
+}
+
 function SkeletonGrid() {
   return (
-    <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-5 lg:grid-cols-4" aria-label="Cargando productos">
+    <div
+      className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-5 lg:grid-cols-4"
+      aria-label="Cargando productos"
+    >
       {Array.from({ length: 8 }).map((_, idx) => (
         <div
           key={idx}
           className="overflow-hidden rounded-2xl border border-white/[0.06] bg-surface"
         >
           <div className="aspect-square w-full animate-pulse bg-white/[0.07]" />
-          <div className="space-y-2.5 p-4">
+          <div className="space-y-2 p-2.5 pb-1.5 sm:p-4 sm:pb-2.5">
             <div className="h-4 w-3/4 animate-pulse rounded bg-white/[0.08]" />
             <div className="h-3 w-full animate-pulse rounded bg-white/[0.06]" />
-            <div className="mt-3 h-9 w-full animate-pulse rounded-xl bg-white/[0.07]" />
+          </div>
+          <div className="px-2.5 pb-2.5 pt-1 sm:px-4 sm:pb-4">
+            <div className="h-11 w-full animate-pulse rounded-xl bg-white/[0.07]" />
           </div>
         </div>
       ))}
@@ -69,14 +81,23 @@ export function CatalogSection({
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth >= DESKTOP_BREAKPOINT_PX
-      ? PAGE_SIZE_DESKTOP
-      : PAGE_SIZE_MOBILE
-  );
+  const [pageSize, setPageSize] = useState(getResponsivePageSize);
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const onResize = () => {
+      const next = getResponsivePageSize();
+      setPageSize((prev) => {
+        if (prev === next) return prev;
+        setCurrentPage(1);
+        return next;
+      });
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -90,16 +111,21 @@ export function CatalogSection({
 
   const filteredAndSorted = useMemo(() => {
     const q = normalizeText(debouncedQuery);
+    const qCode = normalizeCode(debouncedQuery);
 
     const filtered = products.filter((p) => {
       const matchCat = selectedCat === 'todos' || p.cat.toLowerCase() === selectedCat;
       const matchSubcat = selectedSubcat === 'todos' || p.subcat === selectedSubcat;
+      const catMeta = getCategoryMeta(p.cat);
       const matchQuery =
         !q ||
         normalizeText(p.name).includes(q) ||
         normalizeText(p.desc).includes(q) ||
         normalizeText(p.subcat).includes(q) ||
-        normalizeText(p.codigo).includes(q);
+        normalizeText(p.cat).includes(q) ||
+        normalizeText(catMeta.label).includes(q) ||
+        normalizeText(p.codigo).includes(q) ||
+        (qCode.length > 0 && normalizeCode(p.codigo).includes(qCode));
       return matchCat && matchSubcat && matchQuery;
     });
 
@@ -139,6 +165,13 @@ export function CatalogSection({
     setCurrentPage(1);
   };
 
+  const handleClearSearch = () => {
+    setSearchInput('');
+    setDebouncedQuery('');
+    setCurrentPage(1);
+    searchInputRef.current?.focus();
+  };
+
   const handleClearFilters = () => {
     setSearchInput('');
     setDebouncedQuery('');
@@ -150,11 +183,19 @@ export function CatalogSection({
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sectionRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   };
 
   const hasActiveFilters =
     Boolean(debouncedQuery) || selectedCat !== 'todos' || selectedSubcat !== 'todos';
+
+  const resultLabel =
+    filteredAndSorted.length === 1
+      ? '1 repuesto'
+      : `${filteredAndSorted.length} repuestos`;
 
   return (
     <section
@@ -176,10 +217,20 @@ export function CatalogSection({
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Buscar repuesto o código..."
+              placeholder="Buscar nombre o código…"
               aria-label="Buscar repuesto"
-              className="min-h-[44px] w-full rounded-full border border-white/15 bg-surface py-2 pl-10 pr-4 text-base font-medium text-text placeholder:font-normal placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:min-h-0 sm:text-sm"
+              className="min-h-[44px] w-full rounded-full border border-white/15 bg-surface py-2 pl-10 pr-10 text-base font-medium text-text placeholder:font-normal placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/50 sm:min-h-0 sm:text-sm"
             />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                aria-label="Limpiar búsqueda"
+                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition hover:bg-white/10 hover:text-text"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           <div className="order-2 flex justify-stretch sm:order-1 sm:block">
@@ -196,7 +247,7 @@ export function CatalogSection({
               value={sortBy}
               onChange={(e) => handleSortChange(e.target.value as SortOption)}
               aria-label="Ordenar productos"
-              className="min-h-[44px] w-full cursor-pointer appearance-none rounded-full border border-white/15 bg-surface py-2 pl-2.5 pr-7 text-base font-medium text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 min-[360px]:pl-3.5 min-[360px]:pr-9 sm:min-h-0 sm:w-auto sm:pl-4 sm:pr-10 sm:text-sm"
+              className="min-h-[44px] w-full cursor-pointer appearance-none rounded-full border border-white/15 bg-surface py-2 pl-2.5 pr-7 text-base font-medium text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/50 min-[360px]:pl-3.5 min-[360px]:pr-9 sm:min-h-0 sm:w-auto sm:pl-4 sm:pr-10 sm:text-sm"
             >
               <option value="default">Relevancia</option>
               <option value="name-asc">Nombre (A-Z)</option>
@@ -210,18 +261,76 @@ export function CatalogSection({
             />
           </div>
         </div>
+
+        {hasActiveFilters && !loading && !error && (
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+            <span className="font-semibold tabular-nums text-text-muted" aria-live="polite">
+              {resultLabel}
+            </span>
+
+            {selectedCat !== 'todos' && (
+              <button
+                type="button"
+                onClick={() => handleCategorySelect('todos', 'todos')}
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-surface px-3 py-1 font-medium text-text transition hover:border-white/25 hover:bg-surface-elevated"
+              >
+                <span>{getCategoryMeta(selectedCat).label}</span>
+                <X className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+              </button>
+            )}
+
+            {selectedSubcat !== 'todos' && (
+              <button
+                type="button"
+                onClick={() => handleCategorySelect(selectedCat, 'todos')}
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-surface px-3 py-1 font-medium text-text transition hover:border-white/25 hover:bg-surface-elevated"
+              >
+                <span>{selectedSubcat}</span>
+                <X className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+              </button>
+            )}
+
+            {debouncedQuery && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-surface px-3 py-1 font-medium text-text transition hover:border-white/25 hover:bg-surface-elevated"
+              >
+                <span>“{debouncedQuery}”</span>
+                <X className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className="px-2 py-1 font-semibold text-text-dim underline-offset-2 transition hover:text-text hover:underline"
+            >
+              Limpiar todo
+            </button>
+          </div>
+        )}
       </div>
 
       {isStale && (
         <div
           role="status"
-          className="mb-6 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-amber/40 bg-amber/10 px-4 py-3 text-center text-sm text-amber-200"
+          className="mb-6 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-amber/40 bg-amber/10 px-4 py-3 text-center text-sm text-amber-200"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            No pudimos actualizar el catálogo en este momento. Estás viendo datos guardados que
-            podrían no ser los más recientes.
+          <span className="inline-flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              No pudimos actualizar el catálogo en este momento. Estás viendo datos guardados.
+            </span>
           </span>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-amber/40 bg-amber/15 px-3.5 py-1 text-xs font-semibold text-amber-100 transition hover:bg-amber/25"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Reintentar
+          </button>
         </div>
       )}
 
@@ -239,7 +348,7 @@ export function CatalogSection({
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-text transition hover:bg-white/10"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-text transition hover:bg-white/10"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Reintentar
@@ -248,7 +357,7 @@ export function CatalogSection({
               href={`https://wa.me/${WHATSAPP_NUMBER}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               Consultar por WhatsApp
@@ -310,6 +419,8 @@ export function CatalogSection({
           <Pagination
             currentPage={safePage}
             totalPages={totalPages}
+            totalItems={filteredAndSorted.length}
+            pageSize={pageSize}
             onPageChange={handlePageChange}
           />
         </>

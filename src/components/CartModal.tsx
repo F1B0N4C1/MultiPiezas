@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ExternalLink, MessageCircle, Minus, Plus, X } from 'lucide-react';
+import { Check, ChevronDown, Copy, ExternalLink, MessageCircle, Minus, Plus, X } from 'lucide-react';
 import type { PriceTierKey, Product } from '../types/product';
 import { formatBs } from '../utils/format';
 import { getOptimizedImageUrl } from '../utils/imagekit';
 import { getActiveTier, getTierEntries } from '../utils/pricing';
 import {
-  buildMessageWithinLimit,
+  buildMessageWithMeta,
   buildWhatsappUrl,
   CLIENT_COMMENT_MAX_LENGTH,
   CLIENT_NAME_MAX_LENGTH,
@@ -66,6 +66,8 @@ export function CartModal({
   const [clientName, setClientName] = useState('');
   const [clientComment, setClientComment] = useState('');
   const [openedNotice, setOpenedNotice] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -96,23 +98,26 @@ export function CartModal({
     };
   }, [selectedItems, selectedTier, quantities]);
 
-  const waUrl = useMemo(() => {
-    const msg = buildMessageWithinLimit(
-      clientName.trim(),
-      clientComment.trim(),
-      selectedItems,
-      selectedTier,
-      quantities
-    );
-    return buildWhatsappUrl(msg);
-  }, [clientName, clientComment, selectedItems, selectedTier, quantities]);
+  const { message: waMessage, pricesOmittedForLength } = useMemo(
+    () =>
+      buildMessageWithMeta(
+        clientName.trim(),
+        clientComment.trim(),
+        selectedItems,
+        selectedTier,
+        quantities
+      ),
+    [clientName, clientComment, selectedItems, selectedTier, quantities]
+  );
+
+  const waUrl = useMemo(() => buildWhatsappUrl(waMessage), [waMessage]);
 
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    closeBtnRef.current?.focus();
+    modalRef.current?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -149,8 +154,22 @@ export function CartModal({
   useEffect(() => {
     if (!open) {
       setOpenedNotice(false);
+      setConfirmClear(false);
+      setCopied(false);
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = window.setTimeout(() => setConfirmClear(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [confirmClear]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   if (!open) return null;
 
@@ -159,6 +178,15 @@ export function CartModal({
     ? 'Ajustá cantidades o calidades y cotizá al instante'
     : 'Tu carrito está vacío — escribinos qué repuesto buscás';
   const sendLabel = hasItems ? 'Enviar pedido' : 'Enviar consulta';
+
+  const handleCopyMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(waMessage);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   return (
     <div
@@ -172,7 +200,8 @@ export function CartModal({
     >
       <div
         ref={modalRef}
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-border bg-surface animate-slide-up sm:rounded-2xl sm:animate-slide-in-up"
+        tabIndex={-1}
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-border bg-surface outline-none animate-slide-up sm:rounded-2xl sm:animate-slide-in-up"
       >
         <div className="flex items-start justify-between gap-3 border-b border-white/10 p-5">
           <div>
@@ -215,7 +244,7 @@ export function CartModal({
                         {item.codigo && (
                           <p className="mt-0.5 font-mono text-[11px] text-text-dim">{item.codigo}</p>
                         )}
-                        <p className="mt-1 text-sm">
+                        <p className="mt-1 text-sm tabular-nums">
                           {tier ? (
                             <>
                               <span className="font-medium text-text-muted">
@@ -252,7 +281,7 @@ export function CartModal({
                             value={tier.key}
                             aria-label={`Calidad de ${item.name}`}
                             onChange={(e) => onSelectTier(item.id, e.target.value as PriceTierKey)}
-                            className="min-h-[38px] w-full cursor-pointer appearance-none rounded-lg border border-white/15 bg-surface py-1.5 pl-3 pr-8 text-base font-medium text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:text-xs"
+                            className="min-h-[38px] w-full cursor-pointer appearance-none rounded-lg border border-white/15 bg-surface py-1.5 pl-3 pr-8 text-base font-medium text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/50 sm:text-xs"
                           >
                             {entries.map((opt) => (
                               <option key={opt.key} value={opt.key}>
@@ -323,7 +352,7 @@ export function CartModal({
                   if (openedNotice) setOpenedNotice(false);
                 }}
                 placeholder="Juan Pérez"
-                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-base text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:text-sm"
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-base text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/50 sm:text-sm"
               />
             </div>
 
@@ -340,27 +369,54 @@ export function CartModal({
                   setClientComment(e.target.value);
                   if (openedNotice) setOpenedNotice(false);
                 }}
-                placeholder="Modelo de vehículo, año, consultas, etc."
-                className="w-full resize-none rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-base text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:text-sm"
+                placeholder="Vehículo, año o consultas"
+                className="w-full resize-none rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-base text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/50 sm:text-sm"
               />
             </div>
+
+            {pricesOmittedForLength && (
+              <p className="rounded-xl border border-amber/30 bg-amber/10 px-3.5 py-2 text-xs text-amber-200">
+                Tu pedido es muy largo: resumimos el mensaje sin precios para que entre completo en WhatsApp.
+              </p>
+            )}
 
             {openedNotice && waUrl && (
               <div
                 role="status"
                 aria-live="polite"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5 text-xs text-primary"
+                className="space-y-2 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5 text-xs text-primary"
               >
-                <span>Se abrió WhatsApp en una nueva pestaña. ¿No se abrió?</span>
-                <a
-                  href={waUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold underline hover:text-primary-hover"
-                >
-                  Abrir enlace directo
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
+                <p>¿No se abrió WhatsApp? Podés abrir el enlace o copiar el mensaje.</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[36px] items-center gap-1 font-semibold underline hover:text-primary-hover"
+                  >
+                    Abrir enlace directo
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleCopyMessage();
+                    }}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-primary/30 bg-surface px-3 py-1 font-semibold text-text transition hover:bg-surface-elevated"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                        ¡Copiado!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        Copiar mensaje
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -386,12 +442,21 @@ export function CartModal({
               <button
                 type="button"
                 onClick={() => {
+                  if (!confirmClear) {
+                    setConfirmClear(true);
+                    return;
+                  }
                   onClearCart();
+                  setConfirmClear(false);
                   onClose();
                 }}
-                className="min-h-[48px] rounded-xl border border-transparent bg-transparent px-4 py-3 text-sm font-semibold text-text-muted transition hover:bg-white/5 hover:text-text active:scale-[0.98]"
+                className={`min-h-[48px] rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-[0.98] ${
+                  confirmClear
+                    ? 'border border-destructive/50 bg-destructive/20 text-red-300'
+                    : 'border border-transparent bg-transparent text-text-muted hover:bg-white/5 hover:text-text'
+                }`}
               >
-                Limpiar
+                {confirmClear ? '¿Confirmar?' : 'Limpiar'}
               </button>
             )}
             <a
@@ -399,7 +464,7 @@ export function CartModal({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpenedNotice(true)}
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover active:scale-[0.98]"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover focus-visible:outline-white active:scale-[0.98]"
             >
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
               <span>{sendLabel}</span>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SAFE_WA_URL_LENGTH, WHATSAPP_NUMBER } from '../../config/constants';
 import type { Product } from '../../types/product';
-import { buildMessageWithinLimit, buildWhatsappUrl, truncateText } from '../whatsapp';
+import { buildMessageWithinLimit, buildMessageWithMeta, buildWhatsappUrl, truncateText } from '../whatsapp';
 
 function makeProduct(index: number, nameExtra = ''): Product {
   return {
@@ -138,5 +138,15 @@ describe('buildMessageWithinLimit', () => {
     expect(msgNoPrice).not.toContain('Bs.');
     expect(msgNoPrice).toContain('1. 3× Repuesto de prueba numero 1');
     expect(buildWhatsappUrl(msgNoPrice).length).toBeLessThanOrEqual(SAFE_WA_URL_LENGTH);
+  });
+
+  it('reports pricesOmittedForLength when long orders omit prices', () => {
+    const shortMeta = buildMessageWithMeta('Luis', '', [makeProduct(1)], {});
+    expect(shortMeta.pricesOmittedForLength).toBe(false);
+
+    const manyItems = Array.from({ length: 20 }, (_, i) => makeProduct(i + 1));
+    const longMeta = buildMessageWithMeta('Luis', '', manyItems, {});
+    expect(longMeta.pricesOmittedForLength).toBe(true);
+    expect(buildWhatsappUrl(longMeta.message).length).toBeLessThanOrEqual(SAFE_WA_URL_LENGTH);
   });
 });

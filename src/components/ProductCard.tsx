@@ -33,9 +33,9 @@ export function ProductCard({
 
   return (
     <article
-      className={`group flex flex-col overflow-hidden rounded-2xl border transition duration-200 animate-scale-in ${
+      className={`group flex flex-col overflow-hidden rounded-2xl border transition duration-200 ${
         isSelected
-          ? 'border-primary bg-[#0d160e] ring-2 ring-inset ring-primary'
+          ? 'border-primary bg-selected-bg ring-2 ring-inset ring-primary'
           : 'border-border bg-surface hover:-translate-y-1 hover:border-white/25 hover:shadow-xl hover:shadow-black/40'
       }`}
     >
