@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Clock, CreditCard, MessageCircle, Truck } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 const STEPS = [
   {
@@ -16,29 +16,6 @@ const STEPS = [
     number: 3,
     title: 'Cotizá por WhatsApp',
     detail: 'Te respondemos con precio, disponibilidad y opciones de envío a todo Bolivia.',
-  },
-] as const;
-
-const TRUST_ITEMS = [
-  {
-    icon: Truck,
-    title: 'Retiro y envíos',
-    detail: 'Santa Cruz y flotas a todo Bolivia',
-  },
-  {
-    icon: CreditCard,
-    title: 'Pagos',
-    detail: 'QR Simple, transferencia y efectivo',
-  },
-  {
-    icon: Clock,
-    title: 'Horarios',
-    detail: 'Consultá atención por WhatsApp',
-  },
-  {
-    icon: MessageCircle,
-    title: 'Atención directa',
-    detail: 'Respuesta rápida por WhatsApp',
   },
 ] as const;
 
@@ -115,24 +92,6 @@ export function HowItWorks() {
                 <h3 className="text-lg font-bold text-text">{step.title}</h3>
               </div>
               <p className="text-sm leading-relaxed text-text-muted">{step.detail}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Tira de confianza local (Santa Cruz / Bolivia) */}
-        <div className="mt-8 grid grid-cols-2 gap-3 border-t border-white/10 pt-8 md:mt-10 md:grid-cols-4 md:gap-4">
-          {TRUST_ITEMS.map(({ icon: Icon, title, detail }) => (
-            <div
-              key={title}
-              className="flex items-start gap-2.5 rounded-xl border border-white/5 bg-surface/60 p-3 sm:p-3.5"
-            >
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-text-muted">
-                <Icon className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-text sm:text-sm">{title}</p>
-                <p className="mt-0.5 text-[11px] leading-snug text-text-dim sm:text-xs">{detail}</p>
-              </div>
             </div>
           ))}
         </div>

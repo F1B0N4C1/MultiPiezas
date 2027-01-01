@@ -207,7 +207,7 @@ export function CatalogSection({
         <h2 className="text-3xl font-bold text-text sm:text-4xl">Nuestro catálogo</h2>
 
         <div className="grid w-full max-w-2xl grid-cols-2 items-center gap-2.5 sm:flex sm:w-auto sm:max-w-none sm:flex-nowrap sm:justify-center sm:gap-3">
-          <div className="relative order-1 col-span-2 sm:order-3 sm:col-span-1 sm:w-64">
+          <div className="relative order-1 col-span-2 sm:order-3 sm:col-span-1 sm:w-72">
             <Search
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-dim"
               aria-hidden="true"
@@ -217,7 +217,7 @@ export function CatalogSection({
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Buscar nombre o código…"
+              placeholder="Buscar pieza o código…"
               aria-label="Buscar repuesto"
               className="min-h-[44px] w-full rounded-full border border-white/15 bg-surface py-2 pl-10 pr-10 text-base font-medium text-text placeholder:font-normal placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/50 sm:min-h-0 sm:text-sm"
             />

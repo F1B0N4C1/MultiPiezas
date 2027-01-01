@@ -108,7 +108,7 @@ export function CatalogPage() {
             setAddedToastCount(null);
             setCartOpen(true);
           }}
-          className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-4 right-20 z-40 mx-auto flex min-h-[44px] max-w-xs items-center justify-center rounded-full border border-white/15 bg-surface-elevated/95 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-sm transition hover:border-white/25 animate-fade-in sm:bottom-8 sm:left-6 sm:right-auto"
+          className="fixed left-1/2 top-[calc(84px+env(safe-area-inset-top))] z-50 flex min-h-[44px] -translate-x-1/2 items-center justify-center whitespace-nowrap rounded-full border border-white/15 bg-surface-elevated/95 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-sm transition hover:border-white/25 animate-fade-in"
         >
           Agregado · Ver pedido ({addedToastCount})
         </button>
