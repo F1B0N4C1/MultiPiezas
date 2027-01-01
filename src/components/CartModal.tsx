@@ -34,15 +34,17 @@ function CartRowThumbnail({ name, img }: { name: string; img: string }) {
   }
 
   return (
-    <img
-      src={src}
-      alt={name}
-      width={56}
-      height={56}
-      loading="lazy"
-      onError={() => setFailedSrc(src)}
-      className="h-14 w-14 shrink-0 rounded-lg object-cover"
-    />
+    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white p-0.5 ring-1 ring-white/10">
+      <img
+        src={src}
+        alt={name}
+        width={56}
+        height={56}
+        loading="lazy"
+        onError={() => setFailedSrc(src)}
+        className="h-full w-full rounded-[6px] object-cover"
+      />
+    </div>
   );
 }
 
@@ -181,8 +183,17 @@ export function CartModal({
                       {item.codigo && (
                         <p className="font-mono text-[11px] text-text-dim">{item.codigo}</p>
                       )}
-                      <p className="mt-0.5 text-sm font-bold text-primary">
-                        {tier ? `${tier.label} · ${formatBs(tier.amount)}` : 'Consultar'}
+                      <p className="mt-0.5 text-sm">
+                        {tier ? (
+                          <>
+                            <span className="font-medium text-text-muted">{tier.label} · </span>
+                            <span className="font-bold tabular-nums text-primary">
+                              {formatBs(tier.amount)}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="font-semibold text-text-muted">Consultar</span>
+                        )}
                       </p>
                     </div>
                     <button
@@ -271,43 +282,50 @@ export function CartModal({
           </div>
         </div>
 
-        <div className="flex gap-3 border-t border-white/10 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5">
-          {hasItems && (
-            <button
-              type="button"
-              onClick={() => {
-                onClearCart();
-                onClose();
-              }}
-              className="min-h-[48px] flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-text transition hover:bg-white/10 active:scale-[0.98]"
-            >
-              Limpiar
-            </button>
+        <div className="border-t border-white/10 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5">
+          {!isValidName && !showNameError && (
+            <p className="mb-2.5 text-center text-xs text-text-dim">
+              Ingresá tu nombre para habilitar el envío
+            </p>
           )}
-          {isValidName ? (
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => {
-                setNameTouched(true);
-                setOpenedNotice(true);
-              }}
-              className="inline-flex min-h-[48px] flex-[1.5] items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover active:scale-[0.98]"
-            >
-              <MessageCircle className="h-5 w-5" aria-hidden="true" />
-              <span>{sendLabel}</span>
-            </a>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setNameTouched(true)}
-              className="inline-flex min-h-[48px] flex-[1.5] items-center justify-center gap-2 rounded-xl bg-zinc-700 px-4 py-3 text-sm font-bold text-zinc-300 transition hover:bg-zinc-600"
-            >
-              <MessageCircle className="h-5 w-5" aria-hidden="true" />
-              <span>{sendLabel}</span>
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            {hasItems && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClearCart();
+                  onClose();
+                }}
+                className="min-h-[48px] rounded-xl border border-transparent bg-transparent px-4 py-3 text-sm font-semibold text-text-muted transition hover:bg-white/5 hover:text-text active:scale-[0.98]"
+              >
+                Limpiar
+              </button>
+            )}
+            {isValidName ? (
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  setNameTouched(true);
+                  setOpenedNotice(true);
+                }}
+                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover active:scale-[0.98]"
+              >
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                <span>{sendLabel}</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setNameTouched(true)}
+                className="inline-flex min-h-[48px] flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-primary/25 bg-primary/20 px-4 py-3 text-sm font-bold text-primary/70 transition"
+              >
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                <span>{sendLabel}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

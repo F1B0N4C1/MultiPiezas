@@ -26,8 +26,16 @@ export const PAGE_SIZE_DESKTOP = 20;
 export const PAGE_SIZE_MOBILE = 12;
 
 export const CATEGORY_LABELS: Record<string, { label: string; emoji: string; badgeClass: string }> = {
-  auto: { label: 'Autos', emoji: '🚗', badgeClass: 'bg-blue text-white' },
-  moto: { label: 'Motos', emoji: '🏍️', badgeClass: 'bg-amber text-zinc-950' },
+  auto: {
+    label: 'Autos',
+    emoji: '🚗',
+    badgeClass: 'border border-blue-400/50 bg-zinc-950/75 text-blue-200 backdrop-blur-sm',
+  },
+  moto: {
+    label: 'Motos',
+    emoji: '🏍️',
+    badgeClass: 'border border-amber-400/50 bg-zinc-950/75 text-amber-200 backdrop-blur-sm',
+  },
 };
 
 export function getCategoryMeta(cat: string): { label: string; emoji: string; badgeClass: string; shortLabel: string } {
@@ -44,6 +52,6 @@ export function getCategoryMeta(cat: string): { label: string; emoji: string; ba
     label: capitalized,
     shortLabel: capitalized,
     emoji: '🔧',
-    badgeClass: 'bg-zinc-700 text-zinc-100',
+    badgeClass: 'border border-white/25 bg-zinc-950/75 text-zinc-100 backdrop-blur-sm',
   };
 }

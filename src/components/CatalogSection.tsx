@@ -101,7 +101,11 @@ export function CatalogSection({
       return matchCat && matchSubcat && matchQuery;
     });
 
-    if (sortBy === 'default') return filtered;
+    if (sortBy === 'default') {
+      return [...filtered].sort(
+        (a, b) => Number(Boolean(b.img?.trim())) - Number(Boolean(a.img?.trim()))
+      );
+    }
 
     const copy = [...filtered];
     if (sortBy === 'name-asc') copy.sort((a, b) => a.name.localeCompare(b.name, 'es'));

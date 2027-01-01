@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Wrench } from 'lucide-react';
 import { getCategoryMeta } from '../config/constants';
 import type { PriceTierKey, Product } from '../types/product';
 import { getOptimizedImageUrl } from '../utils/imagekit';
@@ -45,7 +45,7 @@ export function ProductCard({
         onClick={() => onToggle(product.id)}
         className="flex flex-1 flex-col text-left focus-visible:outline-offset-[-2px]"
       >
-        <div className="relative aspect-square w-full shrink-0 bg-white/5">
+        <div className="relative aspect-square w-full shrink-0 bg-surface-elevated">
           {showImage ? (
             <img
               src={imgSrc}
@@ -57,11 +57,17 @@ export function ProductCard({
               loading="lazy"
               decoding="async"
               onError={() => setFailedSrc(imgSrc)}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover brightness-[0.94] contrast-[1.03]"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-white/[0.04] text-4xl font-bold text-text-dim">
-              {product.name.charAt(0).toUpperCase()}
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-b from-surface-elevated to-surface px-3 text-center">
+              <Wrench
+                className="h-10 w-10 stroke-[1.25] text-text-dim/60"
+                aria-hidden="true"
+              />
+              <span className="text-[11px] font-medium text-text-dim/70">
+                Imagen no disponible
+              </span>
             </div>
           )}
 
@@ -75,7 +81,7 @@ export function ProductCard({
             className={`absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border-2 transition sm:right-3 sm:top-3 ${
               isSelected
                 ? 'border-primary bg-primary text-zinc-950'
-                : 'border-zinc-500 bg-black/40 text-transparent'
+                : 'border-white/70 bg-zinc-900/75 text-transparent shadow-sm backdrop-blur-[2px]'
             }`}
             aria-hidden="true"
           >
