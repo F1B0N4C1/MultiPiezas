@@ -21,7 +21,11 @@ export function ProductCard({
   onSelectTier,
 }: ProductCardProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const img240 = getOptimizedImageUrl(product.img, { width: 240, quality: 75 });
   const imgSrc = getOptimizedImageUrl(product.img, { width: 400, quality: 80 });
+  const img600 = getOptimizedImageUrl(product.img, { width: 600, quality: 80 });
+  const imgSrcSet =
+    img240 && imgSrc && img600 ? `${img240} 240w, ${imgSrc} 400w, ${img600} 600w` : undefined;
   const showImage = Boolean(imgSrc) && failedSrc !== imgSrc;
   const catMeta = getCategoryMeta(product.cat);
 
@@ -45,6 +49,8 @@ export function ProductCard({
           {showImage ? (
             <img
               src={imgSrc}
+              srcSet={imgSrcSet}
+              sizes="(max-width: 359px) 92vw, (max-width: 1023px) 46vw, 280px"
               alt={product.name}
               width={400}
               height={400}
@@ -60,13 +66,13 @@ export function ProductCard({
           )}
 
           <span
-            className={`absolute left-3 top-3 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${catMeta.badgeClass}`}
+            className={`absolute left-2 top-2 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:left-3 sm:top-3 ${catMeta.badgeClass}`}
           >
             {catMeta.shortLabel}
           </span>
 
           <span
-            className={`absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full border-2 transition ${
+            className={`absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border-2 transition sm:right-3 sm:top-3 ${
               isSelected
                 ? 'border-primary bg-primary text-zinc-950'
                 : 'border-zinc-500 bg-black/40 text-transparent'
@@ -77,10 +83,10 @@ export function ProductCard({
           </span>
         </div>
 
-        <div className="flex flex-1 flex-col p-3.5 pb-2 sm:p-4 sm:pb-2.5">
-          <h3 className="text-sm font-bold leading-snug text-text sm:text-base">{product.name}</h3>
+        <div className="flex flex-1 flex-col p-2.5 pb-1.5 sm:p-4 sm:pb-2.5">
+          <h3 className="text-[13px] font-bold leading-snug text-text sm:text-base">{product.name}</h3>
           {product.codigo && (
-            <span className="mt-1 inline-block w-fit rounded bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-text-dim">
+            <span className="mt-1 inline-block w-fit rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-text-dim sm:text-[11px]">
               Cód: {product.codigo}
             </span>
           )}
@@ -93,7 +99,7 @@ export function ProductCard({
       </button>
 
       {/* Selector de calidad como hermano (no anidado dentro del botón de selección) */}
-      <div className="mt-auto px-3.5 pb-3.5 pt-1 sm:px-4 sm:pb-4">
+      <div className="mt-auto px-2.5 pb-2.5 pt-1 sm:px-4 sm:pb-4">
         <PriceSelect product={product} selectedTier={selectedTier} onSelectTier={onSelectTier} />
       </div>
     </article>

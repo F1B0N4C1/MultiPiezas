@@ -45,7 +45,7 @@ export function CatalogPage() {
 
       <Footer />
 
-      <WhatsappFloat onClick={() => setCartOpen(true)} />
+      <WhatsappFloat cartCount={selectedIds.length} onClick={() => setCartOpen(true)} />
 
       <CartModal
         open={cartOpen}

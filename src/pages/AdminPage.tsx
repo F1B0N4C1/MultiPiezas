@@ -751,7 +751,7 @@ export default function AdminPage() {
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscá por nombre, código o subcategoría…"
                   aria-label="Buscar repuestos"
-                  className="w-full rounded-xl border border-border bg-bg py-2.5 pl-9 pr-9 text-sm text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="w-full rounded-xl border border-border bg-bg py-2.5 pl-9 pr-9 text-base text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:text-sm"
                 />
                 {search && (
                   <button
@@ -769,7 +769,7 @@ export default function AdminPage() {
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 aria-label="Filtrar por categoría"
-                className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="rounded-xl border border-border bg-bg px-3 py-2.5 text-base text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:text-sm"
               >
                 <option value="all">Todas las categorías</option>
                 {existingCategories.map((c) => (
@@ -1147,7 +1147,7 @@ export default function AdminPage() {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(product)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-text transition hover:border-primary"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 py-2 text-xs font-medium text-text transition hover:border-primary"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           Editar
@@ -1155,7 +1155,7 @@ export default function AdminPage() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(product)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-red-400 transition hover:border-destructive"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 py-2 text-xs font-medium text-red-400 transition hover:border-destructive"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Borrar

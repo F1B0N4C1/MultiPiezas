@@ -32,7 +32,7 @@ function sortableAmount(p: Product): number {
 
 function SkeletonGrid() {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4" aria-label="Cargando productos">
+    <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-5 lg:grid-cols-4" aria-label="Cargando productos">
       {Array.from({ length: 8 }).map((_, idx) => (
         <div
           key={idx}
@@ -155,28 +155,8 @@ export function CatalogSection({
       <div className="mb-8 flex flex-col items-center gap-4 text-center">
         <h2 className="text-3xl font-bold text-text sm:text-4xl">Nuestro catálogo</h2>
 
-        <div className="grid w-full max-w-2xl grid-cols-[auto_1fr] items-center gap-3 sm:flex sm:w-auto sm:max-w-none sm:flex-nowrap sm:justify-center">
-          <CategoryFilter
-            products={products}
-            selectedCat={selectedCat}
-            selectedSubcat={selectedSubcat}
-            onSelect={handleCategorySelect}
-          />
-
-          <select
-            value={sortBy}
-            onChange={(e) => handleSortChange(e.target.value as SortOption)}
-            aria-label="Ordenar productos"
-            className="w-full cursor-pointer rounded-full border border-white/10 bg-surface px-4 py-2 text-sm text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-auto"
-          >
-            <option value="default">Relevancia</option>
-            <option value="name-asc">Nombre (A-Z)</option>
-            <option value="name-desc">Nombre (Z-A)</option>
-            <option value="price-asc">Precio: menor a mayor</option>
-            <option value="price-desc">Precio: mayor a menor</option>
-          </select>
-
-          <div className="relative col-span-2 sm:col-span-1 sm:w-64">
+        <div className="grid w-full max-w-2xl grid-cols-2 items-center gap-2.5 sm:flex sm:w-auto sm:max-w-none sm:flex-nowrap sm:justify-center sm:gap-3">
+          <div className="relative order-1 col-span-2 sm:order-3 sm:col-span-1 sm:w-64">
             <Search
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-dim"
               aria-hidden="true"
@@ -188,9 +168,31 @@ export function CatalogSection({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Buscar repuesto o código..."
               aria-label="Buscar repuesto"
-              className="w-full rounded-full border border-white/10 bg-white/5 py-2 pl-10 pr-4 text-sm text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="min-h-[44px] w-full rounded-full border border-white/10 bg-white/5 py-2 pl-10 pr-4 text-base text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:min-h-0 sm:text-sm"
             />
           </div>
+
+          <div className="order-2 flex justify-stretch sm:order-1 sm:block">
+            <CategoryFilter
+              products={products}
+              selectedCat={selectedCat}
+              selectedSubcat={selectedSubcat}
+              onSelect={handleCategorySelect}
+            />
+          </div>
+
+          <select
+            value={sortBy}
+            onChange={(e) => handleSortChange(e.target.value as SortOption)}
+            aria-label="Ordenar productos"
+            className="order-3 min-h-[44px] w-full cursor-pointer rounded-full border border-white/10 bg-surface px-3.5 py-2 text-base text-text transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:order-2 sm:min-h-0 sm:w-auto sm:px-4 sm:text-sm"
+          >
+            <option value="default">Relevancia</option>
+            <option value="name-asc">Nombre (A-Z)</option>
+            <option value="name-desc">Nombre (Z-A)</option>
+            <option value="price-asc">Menor precio</option>
+            <option value="price-desc">Mayor precio</option>
+          </select>
         </div>
       </div>
 
@@ -256,7 +258,7 @@ export function CatalogSection({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-5 lg:grid-cols-4">
             {pageItems.map((product) => (
               <ProductCard
                 key={product.id}

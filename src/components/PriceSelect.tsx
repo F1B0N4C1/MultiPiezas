@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import type { PriceTierKey, Product } from '../types/product';
 import { formatBs } from '../utils/format';
 import { getActiveTier, getTierEntries } from '../utils/pricing';
@@ -17,11 +17,18 @@ interface MenuPosition {
   minWidth: number;
 }
 
+const MOBILE_MEDIA = '(max-width: 639px)';
+const SCROLL_CLOSE_THRESHOLD_PX = 16;
+
 export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelectProps) {
   const [open, setOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(MOBILE_MEDIA).matches
+  );
   const [pos, setPos] = useState<MenuPosition | null>(null);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const scrollStartYRef = useRef(0);
 
   const entries = getTierEntries(product.prices).sort((a, b) => b.amount - a.amount);
   const activeTier = getActiveTier(product, selectedTier);
@@ -33,7 +40,7 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
     if (!toggle) return;
     const rect = toggle.getBoundingClientRect();
     const minWidth = Math.max(rect.width, 196);
-    const estimatedHeight = entries.length * 40 + 16;
+    const estimatedHeight = entries.length * 44 + 16;
 
     const left = Math.max(8, Math.min(rect.left, window.innerWidth - minWidth - 8));
     const spaceBelow = window.innerHeight - rect.bottom - 10;
@@ -45,7 +52,15 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
 
   useEffect(() => {
     if (!open) return;
-    computePosition();
+    const mq = window.matchMedia(MOBILE_MEDIA);
+    setIsMobile(mq.matches);
+    const onMqChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener('change', onMqChange);
+
+    scrollStartYRef.current = window.scrollY;
+    if (!mq.matches) {
+      computePosition();
+    }
 
     const onClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
@@ -58,8 +73,15 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
         setOpen(false);
       }
     };
-    const onScroll = () => setOpen(false);
-    const onResize = () => computePosition();
+    const onScroll = () => {
+      if (mq.matches) return;
+      if (Math.abs(window.scrollY - scrollStartYRef.current) > SCROLL_CLOSE_THRESHOLD_PX) {
+        setOpen(false);
+      }
+    };
+    const onResize = () => {
+      if (!mq.matches) computePosition();
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false);
@@ -67,12 +89,21 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
       }
     };
 
+    const prevOverflow = mq.matches ? document.body.style.overflow : '';
+    if (mq.matches) {
+      document.body.style.overflow = 'hidden';
+    }
+
     document.addEventListener('mousedown', onClickOutside);
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('resize', onResize);
     document.addEventListener('keydown', onKeyDown);
 
     return () => {
+      mq.removeEventListener('change', onMqChange);
+      if (mq.matches) {
+        document.body.style.overflow = prevOverflow;
+      }
       document.removeEventListener('mousedown', onClickOutside);
       window.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('resize', onResize);
@@ -82,7 +113,7 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
 
   if (entries.length === 0) {
     return (
-      <div className="flex w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm font-semibold text-text-muted">
+      <div className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm font-semibold text-text-muted">
         Consultar
       </div>
     );
@@ -101,7 +132,7 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
         onClick={() => {
           if (canChoose) setOpen((prev) => !prev);
         }}
-        className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition ${
+        className={`flex min-h-[44px] w-full items-center justify-between gap-1.5 rounded-xl border px-2.5 py-2 text-left transition sm:px-3 ${
           open
             ? 'border-primary bg-primary/10'
             : canChoose
@@ -109,21 +140,25 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
               : 'cursor-default border-white/10 bg-white/[0.03]'
         }`}
       >
-        <span className="flex min-w-0 items-baseline gap-1.5">
+        <span className="flex min-w-0 flex-col items-start gap-0 sm:flex-row sm:items-baseline sm:gap-1.5">
           <span
-            className={`text-[11px] font-semibold ${
+            className={`text-[10px] font-semibold leading-tight sm:text-[11px] ${
               hasChosen ? 'font-bold text-primary' : 'text-text-muted'
             }`}
           >
-            {hasChosen && activeTier ? activeTier.label : entries.length > 1 ? 'Desde' : activeTier?.label}
+            {hasChosen && activeTier
+              ? activeTier.label
+              : entries.length > 1
+                ? 'Desde'
+                : activeTier?.label}
           </span>
-          <span className="truncate text-[15px] font-bold tabular-nums text-text sm:text-base">
+          <span className="truncate text-[14px] font-bold leading-tight tabular-nums text-text sm:text-base">
             {activeTier ? formatBs(activeTier.amount) : 'Consultar'}
           </span>
         </span>
         {canChoose && (
           <ChevronDown
-            className={`h-3.5 w-3.5 shrink-0 text-text-muted transition-transform ${
+            className={`h-4 w-4 shrink-0 text-text-muted transition-transform sm:h-3.5 sm:w-3.5 ${
               open ? 'rotate-180' : ''
             }`}
             aria-hidden="true"
@@ -132,43 +167,111 @@ export function PriceSelect({ product, selectedTier, onSelectTier }: PriceSelect
       </button>
 
       {open &&
-        pos &&
-        createPortal(
-          <div
-            ref={menuRef}
-            role="listbox"
-            aria-label={`Calidades para ${product.name}`}
-            style={{ left: pos.left, top: pos.top, minWidth: pos.minWidth }}
-            className="fixed z-50 flex flex-col gap-0.5 rounded-xl border border-white/15 bg-surface-elevated p-1.5 shadow-2xl"
-          >
-            {entries.map((tier) => {
-              const isSelected = activeTier?.key === tier.key;
-              return (
-                <button
-                  key={tier.key}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => {
-                    onSelectTier(product.id, tier.key);
-                    setOpen(false);
-                    toggleRef.current?.focus();
-                  }}
-                  className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${
-                    isSelected
-                      ? 'bg-primary/15 font-bold text-primary'
-                      : 'text-text-muted hover:bg-white/5 hover:text-text'
-                  }`}
+        (isMobile
+          ? createPortal(
+              <div
+                className="fixed inset-0 z-50 flex items-end bg-black/70 backdrop-blur-xs"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setOpen(false);
+                }}
+              >
+                <div
+                  ref={menuRef}
+                  role="listbox"
+                  aria-label={`Calidades para ${product.name}`}
+                  className="w-full rounded-t-2xl border-t border-white/15 bg-surface-elevated p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl animate-slide-up"
                 >
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${tier.dotClass}`} aria-hidden="true" />
-                  <span className="flex-1">{tier.label}</span>
-                  <span className="tabular-nums">{formatBs(tier.amount)}</span>
-                </button>
-              );
-            })}
-          </div>,
-          document.body
-        )}
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                        Elegí calidad
+                      </p>
+                      <p className="truncate text-sm font-bold text-text">{product.name}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOpen(false)}
+                      aria-label="Cerrar selector de calidad"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-text"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    {entries.map((tier) => {
+                      const isSelected = activeTier?.key === tier.key;
+                      return (
+                        <button
+                          key={tier.key}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            onSelectTier(product.id, tier.key);
+                            setOpen(false);
+                            toggleRef.current?.focus();
+                          }}
+                          className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-base transition ${
+                            isSelected
+                              ? 'border-primary bg-primary/15 font-bold text-primary'
+                              : 'border-white/10 bg-black/20 text-text-muted'
+                          }`}
+                        >
+                          <span
+                            className={`h-2.5 w-2.5 shrink-0 rounded-full ${tier.dotClass}`}
+                            aria-hidden="true"
+                          />
+                          <span className="flex-1">{tier.label}</span>
+                          <span className="font-bold tabular-nums">{formatBs(tier.amount)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>,
+              document.body
+            )
+          : pos &&
+            createPortal(
+              <div
+                ref={menuRef}
+                role="listbox"
+                aria-label={`Calidades para ${product.name}`}
+                style={{ left: pos.left, top: pos.top, minWidth: pos.minWidth }}
+                className="fixed z-50 flex flex-col gap-0.5 rounded-xl border border-white/15 bg-surface-elevated p-1.5 shadow-2xl"
+              >
+                {entries.map((tier) => {
+                  const isSelected = activeTier?.key === tier.key;
+                  return (
+                    <button
+                      key={tier.key}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        onSelectTier(product.id, tier.key);
+                        setOpen(false);
+                        toggleRef.current?.focus();
+                      }}
+                      className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${
+                        isSelected
+                          ? 'bg-primary/15 font-bold text-primary'
+                          : 'text-text-muted hover:bg-white/5 hover:text-text'
+                      }`}
+                    >
+                      <span
+                        className={`h-2 w-2 shrink-0 rounded-full ${tier.dotClass}`}
+                        aria-hidden="true"
+                      />
+                      <span className="flex-1">{tier.label}</span>
+                      <span className="tabular-nums">{formatBs(tier.amount)}</span>
+                    </button>
+                  );
+                })}
+              </div>,
+              document.body
+            ))}
     </>
   );
 }

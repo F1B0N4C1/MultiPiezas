@@ -100,7 +100,7 @@ export function CategoryFilter({
   const previewMeta = previewCat !== 'todos' ? getCategoryMeta(previewCat) : null;
 
   return (
-    <div className="relative">
+    <div className="relative w-full sm:w-auto">
       <button
         ref={toggleRef}
         type="button"
@@ -108,7 +108,7 @@ export function CategoryFilter({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="categoriesPanel"
-        className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition ${
+        className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold transition sm:min-h-0 sm:w-auto sm:px-4 ${
           open || selectedCat !== 'todos'
             ? 'border-primary bg-primary/10 text-green-300'
             : 'border-white/10 bg-white/5 text-text hover:border-white/25'
@@ -221,12 +221,12 @@ export function CategoryFilter({
                       : 'No hay subcategorías adicionales para esta categoría.'}
                   </p>
                 ) : (
-                  <div className="columns-2 gap-3 md:columns-3">
+                  <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
                     <button
                       type="button"
                       aria-pressed={selectedCat === previewCat && selectedSubcat === 'todos'}
                       onClick={() => handleChooseSubcat('todos')}
-                      className={`mb-1 block w-full break-inside-avoid rounded-lg px-3 py-2 text-left text-sm transition ${
+                      className={`flex min-h-[44px] w-full items-center rounded-lg px-3 py-2 text-left text-sm transition ${
                         selectedCat === previewCat && selectedSubcat === 'todos'
                           ? 'bg-primary/15 font-semibold text-green-300'
                           : 'text-text-muted hover:bg-white/5 hover:text-text'
@@ -243,7 +243,7 @@ export function CategoryFilter({
                           type="button"
                           aria-pressed={isActive}
                           onClick={() => handleChooseSubcat(subcat)}
-                          className={`mb-1 block w-full break-inside-avoid rounded-lg px-3 py-2 text-left text-sm transition ${
+                          className={`flex min-h-[44px] w-full items-center rounded-lg px-3 py-2 text-left text-sm transition ${
                             isActive
                               ? 'bg-primary/15 font-semibold text-green-300'
                               : 'text-text-muted hover:bg-white/5 hover:text-text'

@@ -16,12 +16,12 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
         disabled={currentPage <= 1}
         aria-label="Página anterior"
         onClick={() => onPageChange(currentPage - 1)}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-text transition hover:bg-white/10 disabled:cursor-default disabled:opacity-35"
+        className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-text transition hover:bg-white/10 disabled:cursor-default disabled:opacity-35"
       >
-        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        <ChevronLeft className="h-5 w-5" aria-hidden="true" />
       </button>
 
-      <span className="min-w-36 text-center text-sm text-text-muted" aria-live="polite">
+      <span className="min-w-36 text-center text-sm tabular-nums text-text-muted" aria-live="polite">
         Página {currentPage} de {totalPages}
       </span>
 
@@ -30,9 +30,9 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
         disabled={currentPage >= totalPages}
         aria-label="Página siguiente"
         onClick={() => onPageChange(currentPage + 1)}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-text transition hover:bg-white/10 disabled:cursor-default disabled:opacity-35"
+        className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-text transition hover:bg-white/10 disabled:cursor-default disabled:opacity-35"
       >
-        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        <ChevronRight className="h-5 w-5" aria-hidden="true" />
       </button>
     </nav>
   );

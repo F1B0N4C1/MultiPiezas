@@ -388,7 +388,7 @@ export function ProductFormModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl animate-scale-in"
+        className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl animate-scale-in"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
@@ -839,7 +839,7 @@ export function ProductFormModal({
           </div>
 
           {/* Sticky Footer */}
-          <div className="flex items-center justify-end gap-3 border-t border-border bg-surface px-5 py-3.5 sm:px-6">
+          <div className="flex items-center justify-end gap-3 border-t border-border bg-surface px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-3.5">
             <button
               type="button"
               onClick={onClose}

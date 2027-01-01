@@ -141,11 +141,11 @@ export function CartModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
       <div
         ref={modalRef}
-        className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-surface animate-slide-in-up"
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-border bg-surface animate-slide-up sm:rounded-2xl sm:animate-slide-in-up"
       >
         <div className="flex items-start justify-between gap-3 border-b border-white/10 p-5">
           <div>
@@ -159,7 +159,7 @@ export function CartModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar modal"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-text transition hover:bg-white/10"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-text transition hover:bg-white/10"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -189,7 +189,7 @@ export function CartModal({
                       type="button"
                       onClick={() => onToggleProduct(item.id)}
                       aria-label={`Quitar ${item.name}`}
-                      className="rounded-lg p-2 text-text-dim transition hover:bg-white/5 hover:text-red-400"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-dim transition hover:bg-white/5 hover:text-red-400"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -219,7 +219,7 @@ export function CartModal({
                 placeholder="Juan Pérez"
                 aria-invalid={showNameError}
                 aria-describedby="clientNameError"
-                className={`w-full rounded-xl border bg-black/40 px-4 py-2.5 text-sm text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 ${
+                className={`w-full rounded-xl border bg-black/40 px-4 py-2.5 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                   showNameError
                     ? 'border-destructive focus:ring-destructive/20 animate-shake'
                     : 'border-white/10 focus:border-primary focus:ring-primary/20'
@@ -246,7 +246,7 @@ export function CartModal({
                   if (openedNotice) setOpenedNotice(false);
                 }}
                 placeholder="Modelo de vehículo, año, consultas, etc."
-                className="w-full resize-none rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full resize-none rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-base text-text placeholder:text-text-dim transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:text-sm"
               />
             </div>
 
@@ -271,7 +271,7 @@ export function CartModal({
           </div>
         </div>
 
-        <div className="flex gap-3 border-t border-white/10 p-5">
+        <div className="flex gap-3 border-t border-white/10 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5">
           {hasItems && (
             <button
               type="button"
@@ -279,7 +279,7 @@ export function CartModal({
                 onClearCart();
                 onClose();
               }}
-              className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-text transition hover:bg-white/10 active:scale-[0.98]"
+              className="min-h-[48px] flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-text transition hover:bg-white/10 active:scale-[0.98]"
             >
               Limpiar
             </button>
@@ -293,7 +293,7 @@ export function CartModal({
                 setNameTouched(true);
                 setOpenedNotice(true);
               }}
-              className="inline-flex flex-[1.5] items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover active:scale-[0.98]"
+              className="inline-flex min-h-[48px] flex-[1.5] items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-zinc-950 transition hover:bg-primary-hover active:scale-[0.98]"
             >
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
               <span>{sendLabel}</span>
@@ -302,7 +302,7 @@ export function CartModal({
             <button
               type="button"
               onClick={() => setNameTouched(true)}
-              className="inline-flex flex-[1.5] items-center justify-center gap-2 rounded-xl bg-zinc-700 px-4 py-3 text-sm font-bold text-zinc-300 transition hover:bg-zinc-600"
+              className="inline-flex min-h-[48px] flex-[1.5] items-center justify-center gap-2 rounded-xl bg-zinc-700 px-4 py-3 text-sm font-bold text-zinc-300 transition hover:bg-zinc-600"
             >
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
               <span>{sendLabel}</span>
