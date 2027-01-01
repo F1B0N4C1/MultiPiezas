@@ -38,7 +38,7 @@ export function Hero() {
           </span>
 
           <h1 className="text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-6xl">
-            Repuestos <span className="text-red-500">originales</span> y alternativos para tu vehículo
+            Repuestos <span className="text-brand">originales</span> y alternativos para tu vehículo
           </h1>
 
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-zinc-200 sm:mt-5 sm:text-lg">
@@ -49,7 +49,7 @@ export function Hero() {
           <div className="mt-6 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3">
             <a
               href="#catalogo"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-primary px-4 py-3 text-center text-sm font-bold text-zinc-950 transition hover:bg-primary-hover active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-[15px]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-green-700 px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-green-600 active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-[15px]"
             >
               Buscar repuestos
             </a>
