@@ -7,8 +7,11 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { ADMIN_EMAIL } from '../config/constants';
-import { auth, isFirebaseConfigured } from '../lib/firebase';
+import { isFirebaseConfigured } from '../lib/firebase';
+import { auth } from '../lib/firebaseAuth';
+
+// Mantener en sincronía con firestore.rules (isAdmin). La autorización real se exige en las reglas.
+const ADMIN_EMAIL = 'cuellar.cuellar.miguel@gmail.com';
 
 interface AuthContextValue {
   user: User | null;

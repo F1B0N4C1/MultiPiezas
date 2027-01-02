@@ -3,9 +3,6 @@ import type { PriceTierDefinition } from '../types/product';
 export const WHATSAPP_NUMBER = '59173617867';
 export const WHATSAPP_PHONE_E164 = `+${WHATSAPP_NUMBER}`;
 
-// Mantener en sincronía con firestore.rules (isAdmin). La autorización real se exige en las reglas.
-export const ADMIN_EMAIL = 'cuellar.cuellar.miguel@gmail.com';
-
 export const PRICE_TIERS: readonly PriceTierDefinition[] = [
   { key: 'genuino', label: 'Genuino', dotClass: 'bg-primary' },
   { key: 'japones', label: 'Japonés', dotClass: 'bg-amber' },
@@ -18,7 +15,7 @@ export const CATALOG_CACHE_TTL_MS = 30 * 60 * 1000;
 export const CATALOG_SCHEMA_VERSION = 3;
 
 export const HERO_BG_URL = 'https://ik.imagekit.io/ajcp/hero-bg.webp?tr=w-1600,q-75,f-auto';
-export const OG_IMAGE_URL = 'https://ik.imagekit.io/ajcp/hero-bg.webp?tr=w-1200,q-80,f-auto';
+export const OG_IMAGE_URL = 'https://ik.imagekit.io/ajcp/hero-bg.webp?tr=w-1200,h-630,fo-auto,q-80,f-jpg';
 
 export const SAFE_WA_URL_LENGTH = 1900;
 export const DESKTOP_BREAKPOINT_PX = 1024;

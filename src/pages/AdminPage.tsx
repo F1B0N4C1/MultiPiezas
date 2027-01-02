@@ -24,7 +24,7 @@ import { CsvImportModal } from '../components/admin/CsvImportModal';
 import { ProductFormModal } from '../components/admin/ProductFormModal';
 import { formatPercent, getMarginBadgeClass } from '../components/admin/adminUtils';
 import { getCategoryMeta, PRICE_TIERS } from '../config/constants';
-import { useAuth } from '../context/AuthContext';
+import { AuthProvider, useAuth } from '../context/AuthContext';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { toUserErrorMessage } from '../lib/firestoreErrors';
 import {
@@ -228,7 +228,7 @@ function DeleteConfirmModal({ product, deleting, error, onCancel, onConfirm }: D
   );
 }
 
-export default function AdminPage() {
+function AdminPageContent() {
   const {
     user,
     loading,
@@ -1252,5 +1252,13 @@ export default function AdminPage() {
         onConfirm={handleConfirmDelete}
       />
     </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <AuthProvider>
+      <AdminPageContent />
+    </AuthProvider>
   );
 }
