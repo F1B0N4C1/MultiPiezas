@@ -42,22 +42,25 @@ export function cleanTierMap(
   if (!map) return result;
   for (const tier of PRICE_TIERS) {
     const val = map[tier.key];
-    const meetsLowerBound = allowZero ? val !== undefined && val >= 0 : val !== undefined && val > 0;
-    if (typeof val === 'number' && Number.isFinite(val) && meetsLowerBound && val <= 10_000_000) {
-      result[tier.key] = Math.round(val * 100) / 100;
+    if (typeof val !== 'number' || !Number.isFinite(val)) continue;
+    const rounded = Math.round(val * 100) / 100;
+    const normalized = Object.is(rounded, -0) ? 0 : rounded;
+    const meetsLowerBound = allowZero ? normalized >= 0 : normalized > 0;
+    if (meetsLowerBound && normalized <= 10_000_000) {
+      result[tier.key] = normalized;
     }
   }
   return result;
 }
 
-export interface MarginResult {
+interface MarginResult {
   profit: number;
   percent: number;
 }
 
 /**
  * Calcula ganancia neta y margen porcentual sobre el precio de venta.
- * Devuelve null si falta el precio de venta o el costo (o si venta es 0).
+ * Devuelve null si falta el precio de venta o el costo (o si venta <= 0 o costo < 0).
  */
 export function calculateMargin(
   salePrice: number | undefined,
@@ -68,11 +71,15 @@ export function calculateMargin(
     typeof costPrice !== 'number' ||
     !Number.isFinite(salePrice) ||
     !Number.isFinite(costPrice) ||
-    salePrice <= 0
+    salePrice <= 0 ||
+    costPrice < 0
   ) {
     return null;
   }
-  const profit = Math.round((salePrice - costPrice) * 100) / 100;
-  const percent = Math.round(((salePrice - costPrice) / salePrice) * 1000) / 10;
-  return { profit, percent };
+  const rawProfit = Math.round((salePrice - costPrice) * 100) / 100;
+  const rawPercent = Math.round(((salePrice - costPrice) / salePrice) * 1000) / 10;
+  return {
+    profit: Object.is(rawProfit, -0) ? 0 : rawProfit,
+    percent: Object.is(rawPercent, -0) ? 0 : rawPercent,
+  };
 }

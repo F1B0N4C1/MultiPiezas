@@ -1,6 +1,5 @@
 {
   "projects": {
-    "default": "mcc-multipiezas",
-    "production": "mcc-multipiezas"
+    "default": "mcc-multipiezas"
   }
 }

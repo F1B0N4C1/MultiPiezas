@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { CsvImportModal } from '../components/admin/CsvImportModal';
 import { ProductFormModal } from '../components/admin/ProductFormModal';
+import { formatPercent, getMarginBadgeClass } from '../components/admin/adminUtils';
 import { getCategoryMeta, PRICE_TIERS } from '../config/constants';
 import { useAuth } from '../context/AuthContext';
 import { isFirebaseConfigured } from '../lib/firebase';
@@ -33,6 +34,7 @@ import {
   toggleProductActive,
 } from '../services/productsService';
 import type { Product, ProductCost } from '../types/product';
+import { lockBodyScroll } from '../utils/dom';
 import { formatBs, normalizeText } from '../utils/format';
 import { getOptimizedImageUrl } from '../utils/imagekit';
 import { calculateMargin } from '../utils/pricing';
@@ -46,20 +48,10 @@ function getInitials(name: string): string {
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
 }
 
-function getMarginStyle(percent: number): string {
-  if (percent >= 25) return 'bg-primary/15 text-primary border border-primary/25';
-  if (percent >= 10) return 'bg-amber/15 text-amber border border-amber/25';
-  return 'bg-destructive/15 text-red-400 border border-destructive/30';
-}
-
 function getMarginTextColor(percent: number): string {
   if (percent >= 25) return 'text-primary';
   if (percent >= 10) return 'text-amber';
   return 'text-red-400';
-}
-
-function formatPercent(percent: number): string {
-  return `${percent.toFixed(1).replace('.', ',')}%`;
 }
 
 function hasAnyCost(cost: ProductCost | undefined): boolean {
@@ -124,11 +116,12 @@ function GoogleIcon() {
 interface DeleteConfirmModalProps {
   product: Product | null;
   deleting: boolean;
+  error: string | null;
   onCancel: () => void;
   onConfirm: () => Promise<void>;
 }
 
-function DeleteConfirmModal({ product, deleting, onCancel, onConfirm }: DeleteConfirmModalProps) {
+function DeleteConfirmModal({ product, deleting, error, onCancel, onConfirm }: DeleteConfirmModalProps) {
   const titleId = useId();
   const cancelBtnRef = useRef<HTMLButtonElement>(null);
   const deletingRef = useRef(deleting);
@@ -139,9 +132,8 @@ function DeleteConfirmModal({ product, deleting, onCancel, onConfirm }: DeleteCo
 
   useEffect(() => {
     if (!product) return;
-    const prevOverflow = document.body.style.overflow;
+    const unlockScroll = lockBodyScroll();
     const prevActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    document.body.style.overflow = 'hidden';
 
     const timer = window.setTimeout(() => {
       cancelBtnRef.current?.focus();
@@ -158,7 +150,7 @@ function DeleteConfirmModal({ product, deleting, onCancel, onConfirm }: DeleteCo
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
+      unlockScroll();
       prevActive?.focus();
     };
   }, [product]);
@@ -199,6 +191,16 @@ function DeleteConfirmModal({ product, deleting, onCancel, onConfirm }: DeleteCo
           </div>
         </div>
 
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/15 px-3.5 py-2.5 text-xs leading-relaxed text-red-300"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
         <div className="mt-6 flex items-center justify-end gap-2.5">
           <button
             ref={cancelBtnRef}
@@ -227,8 +229,17 @@ function DeleteConfirmModal({ product, deleting, onCancel, onConfirm }: DeleteCo
 }
 
 export default function AdminPage() {
-  const { user, loading, isAdmin, authError, needsStandaloneTab, standaloneUrl, signInWithGoogle, signOutUser } =
-    useAuth();
+  const {
+    user,
+    loading,
+    signingIn,
+    isAdmin,
+    authError,
+    needsStandaloneTab,
+    standaloneUrl,
+    signInWithGoogle,
+    signOutUser,
+  } = useAuth();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [costsMap, setCostsMap] = useState<Map<string, ProductCost>>(() => new Map());
@@ -244,11 +255,22 @@ export default function AdminPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(() => new Set());
+  const loadRequestIdRef = useRef(0);
+  const mountedRef = useRef(true);
 
   const showFeedback = useCallback((message: string) => {
     setFeedback(message);
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      loadRequestIdRef.current += 1;
+    };
   }, []);
 
   useEffect(() => {
@@ -259,6 +281,7 @@ export default function AdminPage() {
 
   const loadAdminData = useCallback(async () => {
     if (!isFirebaseConfigured || !user || !isAdmin) return;
+    const reqId = ++loadRequestIdRef.current;
     setLoadingData(true);
     setDataError(null);
     try {
@@ -266,28 +289,46 @@ export default function AdminPage() {
         fetchAllProductsAdmin(),
         fetchAllProductCostsAdmin(),
       ]);
+      if (reqId !== loadRequestIdRef.current || !mountedRef.current) return;
       nextProducts.sort((a, b) => {
-        if (typeof a.legacyId === 'number' && typeof b.legacyId === 'number') {
-          return a.legacyId - b.legacyId;
+        const aHasId = typeof a.legacyId === 'number';
+        const bHasId = typeof b.legacyId === 'number';
+        if (aHasId && bHasId) {
+          return (a.legacyId as number) - (b.legacyId as number);
+        }
+        if (aHasId !== bHasId) {
+          return aHasId ? -1 : 1;
         }
         return a.name.localeCompare(b.name, 'es');
       });
       setProducts(nextProducts);
       setCostsMap(nextCosts);
     } catch (err: unknown) {
+      if (reqId !== loadRequestIdRef.current || !mountedRef.current) return;
       setDataError(
         toUserErrorMessage(err, 'No pudimos cargar el inventario. Intentá actualizar la página.')
       );
     } finally {
-      setLoadingData(false);
+      if (reqId === loadRequestIdRef.current && mountedRef.current) {
+        setLoadingData(false);
+      }
     }
   }, [user, isAdmin]);
 
   useEffect(() => {
     if (!isFirebaseConfigured || loading || !user || !isAdmin) {
+      loadRequestIdRef.current += 1;
       setProducts([]);
       setCostsMap(new Map());
       setDataError(null);
+      setLoadingData(false);
+      setFormOpen(false);
+      setEditingProduct(null);
+      setImportOpen(false);
+      setDeleteTarget(null);
+      setDeleteError(null);
+      setDeleting(false);
+      setTogglingIds(new Set());
       return;
     }
     void loadAdminData();
@@ -403,6 +444,7 @@ export default function AdminPage() {
   const handleConfirmDelete = async () => {
     if (!deleteTarget || deleting) return;
     setDeleting(true);
+    setDeleteError(null);
     setDataError(null);
     const targetName = deleteTarget.name;
     const targetId = deleteTarget.id;
@@ -416,17 +458,18 @@ export default function AdminPage() {
         return next;
       });
       setDeleteTarget(null);
+      setDeleteError(null);
       showFeedback(`"${targetName}" se eliminó correctamente.`);
     } catch (err: unknown) {
-      setDataError(toUserErrorMessage(err, 'No pudimos eliminar el repuesto.'));
+      setDeleteError(toUserErrorMessage(err, 'No pudimos eliminar el repuesto.'));
     } finally {
       setDeleting(false);
     }
   };
 
-  const handleProductSaved = async () => {
+  const handleProductSaved = async (wasEditing: boolean) => {
     await loadAdminData();
-    showFeedback(editingProduct ? 'Cambios guardados correctamente.' : 'Repuesto creado correctamente.');
+    showFeedback(wasEditing ? 'Cambios guardados correctamente.' : 'Repuesto creado correctamente.');
   };
 
   const handleCsvImported = async () => {
@@ -507,13 +550,18 @@ export default function AdminPage() {
           <div className="mt-6 space-y-3">
             <button
               type="button"
+              disabled={signingIn}
               onClick={() => {
                 void signInWithGoogle();
               }}
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold text-zinc-900 shadow-sm transition hover:bg-zinc-100"
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold text-zinc-900 shadow-sm transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-70"
             >
-              <GoogleIcon />
-              Continuar con Google
+              {signingIn ? (
+                <Loader2 className="h-5 w-5 animate-spin text-zinc-700" aria-hidden="true" />
+              ) : (
+                <GoogleIcon />
+              )}
+              {signingIn ? 'Abriendo Google…' : 'Continuar con Google'}
             </button>
 
             {needsStandaloneTab && (
@@ -973,7 +1021,7 @@ export default function AdminPage() {
                                     </span>
                                     {margin && (
                                       <span
-                                        className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${getMarginStyle(
+                                        className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${getMarginBadgeClass(
                                           margin.percent
                                         )}`}
                                       >
@@ -1026,7 +1074,10 @@ export default function AdminPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setDeleteTarget(product)}
+                              onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(product);
+                              }}
                               aria-label={`Eliminar ${product.name}`}
                               className="rounded-lg border border-border bg-surface-elevated p-2 text-text-muted transition hover:border-destructive hover:text-red-400"
                             >
@@ -1124,7 +1175,7 @@ export default function AdminPage() {
                                   )}
                                   {margin && (
                                     <span
-                                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${getMarginStyle(
+                                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${getMarginBadgeClass(
                                         margin.percent
                                       )}`}
                                     >
@@ -1154,7 +1205,10 @@ export default function AdminPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setDeleteTarget(product)}
+                          onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(product);
+                              }}
                           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3.5 py-2 text-xs font-medium text-red-400 transition hover:border-destructive"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1190,7 +1244,11 @@ export default function AdminPage() {
       <DeleteConfirmModal
         product={deleteTarget}
         deleting={deleting}
-        onCancel={() => setDeleteTarget(null)}
+        error={deleteError}
+        onCancel={() => {
+          setDeleteError(null);
+          setDeleteTarget(null);
+        }}
         onConfirm={handleConfirmDelete}
       />
     </div>

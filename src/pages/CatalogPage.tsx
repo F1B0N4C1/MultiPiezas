@@ -11,7 +11,7 @@ import { useCatalog } from '../hooks/useCatalog';
 import { injectAutoPartsSchema } from '../utils/schema';
 
 export function CatalogPage() {
-  const { products, loading, error, isStale, retry } = useCatalog();
+  const { products, loading, retrying, error, isStale, catalogReady, retry } = useCatalog();
   const {
     selectedIds,
     selectedTier,
@@ -22,32 +22,50 @@ export function CatalogPage() {
     selectTier,
     setQuantity,
     clearCart,
-  } = useCart(products);
+  } = useCart(products, catalogReady);
   const [cartOpen, setCartOpen] = useState(false);
-  const [addedToastCount, setAddedToastCount] = useState<number | null>(null);
+  const [toastVisible, setToastVisible] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     injectAutoPartsSchema(products);
   }, [products]);
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
-
-  const showAddedToast = useCallback((nextUnits: number) => {
-    setAddedToastCount(nextUnits);
+  const clearToastTimer = useCallback(() => {
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
     }
+  }, []);
+
+  useEffect(() => {
+    return () => clearToastTimer();
+  }, [clearToastTimer]);
+
+  useEffect(() => {
+    if (cartOpen || totalUnits === 0) {
+      clearToastTimer();
+      setToastVisible(false);
+    }
+  }, [cartOpen, totalUnits, clearToastTimer]);
+
+  const showAddedToast = useCallback(() => {
+    setToastVisible(true);
+    clearToastTimer();
     toastTimerRef.current = window.setTimeout(() => {
-      setAddedToastCount(null);
+      setToastVisible(false);
       toastTimerRef.current = null;
     }, 2500);
+  }, [clearToastTimer]);
+
+  const handleOpenCart = useCallback(() => {
+    clearToastTimer();
+    setToastVisible(false);
+    setCartOpen(true);
+  }, [clearToastTimer]);
+
+  const handleCloseCart = useCallback(() => {
+    setCartOpen(false);
   }, []);
 
   const handleToggleProduct = useCallback(
@@ -55,10 +73,10 @@ export function CatalogPage() {
       const wasSelected = selectedIds.includes(id);
       toggleProduct(id);
       if (!wasSelected) {
-        showAddedToast(totalUnits + 1);
+        showAddedToast();
       }
     },
-    [selectedIds, toggleProduct, totalUnits, showAddedToast]
+    [selectedIds, toggleProduct, showAddedToast]
   );
 
   const handleEnsureSelected = useCallback(
@@ -66,10 +84,10 @@ export function CatalogPage() {
       const wasSelected = selectedIds.includes(id);
       ensureSelected(id);
       if (!wasSelected) {
-        showAddedToast(totalUnits + 1);
+        showAddedToast();
       }
     },
-    [selectedIds, ensureSelected, totalUnits, showAddedToast]
+    [selectedIds, ensureSelected, showAddedToast]
   );
 
   return (
@@ -78,13 +96,14 @@ export function CatalogPage() {
         Saltar al contenido principal
       </a>
 
-      <Header cartCount={totalUnits} onOpenCart={() => setCartOpen(true)} />
+      <Header cartCount={totalUnits} onOpenCart={handleOpenCart} />
 
       <main id="main">
         <Hero />
         <CatalogSection
           products={products}
           loading={loading}
+          retrying={retrying}
           error={error}
           isStale={isStale}
           onRetry={retry}
@@ -99,22 +118,23 @@ export function CatalogPage() {
 
       <Footer />
 
-      {addedToastCount !== null && !cartOpen && (
-        <button
-          type="button"
-          role="status"
-          aria-live="polite"
-          onClick={() => {
-            setAddedToastCount(null);
-            setCartOpen(true);
-          }}
-          className="fixed left-1/2 top-[calc(84px+env(safe-area-inset-top))] z-50 flex min-h-[44px] -translate-x-1/2 items-center justify-center whitespace-nowrap rounded-full border border-white/15 bg-surface-elevated/95 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-sm transition hover:border-white/25 animate-fade-in"
-        >
-          Agregado · Ver pedido ({addedToastCount})
-        </button>
-      )}
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed left-1/2 top-[calc(84px+env(safe-area-inset-top))] z-30 -translate-x-1/2"
+      >
+        {toastVisible && !cartOpen && totalUnits > 0 && (
+          <button
+            type="button"
+            onClick={handleOpenCart}
+            className="pointer-events-auto flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-full border border-white/15 bg-surface-elevated/95 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-sm transition hover:border-white/25 animate-fade-in"
+          >
+            Agregado · Ver pedido ({totalUnits})
+          </button>
+        )}
+      </div>
 
-      <WhatsappFloat cartCount={totalUnits} onClick={() => setCartOpen(true)} />
+      <WhatsappFloat cartCount={totalUnits} onClick={handleOpenCart} />
 
       <CartModal
         open={cartOpen}
@@ -126,7 +146,7 @@ export function CatalogPage() {
         onSetQuantity={setQuantity}
         onToggleProduct={toggleProduct}
         onClearCart={clearCart}
-        onClose={() => setCartOpen(false)}
+        onClose={handleCloseCart}
       />
     </div>
   );

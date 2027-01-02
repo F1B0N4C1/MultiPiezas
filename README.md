@@ -107,14 +107,15 @@ Requisitos: Node.js 22+ y `npm` o `bun`.
 # 1. Instalar dependencias
 bun install   # o: npm install
 
-# 2. Copiar configuración real de Firebase (no se commitea al repo)
-cp firebase-applet-config.example.json firebase-applet-config.json
+# 2. firebase-applet-config.json ya incluye la configuración web pública (no secreta).
+#    Si conectás otro proyecto de Firebase, partí de firebase-applet-config.example.json.
 
 # 3. Levantar servidor de desarrollo
 bun run dev   # o: npm run dev
 
-# 4. Ejecutar pruebas unitarias y linting de reglas
+# 4. Ejecutar pruebas unitarias, linting y validación de reglas
 bun run test
+bun run lint
 bun run lint:rules
 
 # 5. Compilar para producción (dist/)

@@ -4,7 +4,6 @@ export interface PriceTierDefinition {
   key: PriceTierKey;
   label: string;
   dotClass: string;
-  textClass: string;
 }
 
 export type TierNumberMap = Partial<Record<PriceTierKey, number>>;
@@ -24,8 +23,6 @@ export interface Product {
   img: string;
   desc: string;
   active: boolean;
-  createdAt?: unknown;
-  updatedAt?: unknown;
 }
 
 export interface ProductInput {
@@ -41,11 +38,8 @@ export interface ProductInput {
 }
 
 export interface ProductCost {
-  productId: string;
   costs: TierNumberMap;
   notes: string;
-  createdAt?: unknown;
-  updatedAt?: unknown;
 }
 
 export interface ProductCostInput {

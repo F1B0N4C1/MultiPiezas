@@ -12,8 +12,9 @@ export function buildWhatsappUrl(text: string, phone: string = WHATSAPP_NUMBER):
 
 export function truncateText(text: string, maxChars: number): string {
   if (!text || maxChars <= 0) return '';
-  if (text.length <= maxChars) return text;
-  return `${text.slice(0, maxChars).trimEnd()}…`;
+  const chars = Array.from(text);
+  if (chars.length <= maxChars) return text;
+  return `${chars.slice(0, maxChars).join('').trimEnd()}…`;
 }
 
 function getSafeQty(productId: string, quantities?: Record<string, number>): number {
@@ -135,9 +136,10 @@ function buildMessage(
   return msg;
 }
 
-export interface WhatsappMessageMeta {
+interface WhatsappMessageMeta {
   message: string;
   pricesOmittedForLength: boolean;
+  commentTruncatedOrOmitted: boolean;
 }
 
 /**
@@ -152,6 +154,8 @@ export function buildMessageWithMeta(
   quantities?: Record<string, number>
 ): WhatsappMessageMeta {
   const cleanName = name.trim();
+  const cleanComment = comment.trim();
+  const commentCodePoints = Array.from(cleanComment).length;
   const steps: BuildOpts[] = [
     { withPrices: true, commentMaxChars: null, maxItems: null, nameMaxChars: null, itemNameMaxChars: null, codeMaxChars: null },
     { withPrices: false, commentMaxChars: null, maxItems: null, nameMaxChars: null, itemNameMaxChars: null, codeMaxChars: null },
@@ -165,11 +169,15 @@ export function buildMessageWithMeta(
 
   let lastMsg = '';
   for (const step of steps) {
-    lastMsg = buildMessage(cleanName, comment, items, selectedTier, quantities, step);
+    lastMsg = buildMessage(cleanName, cleanComment, items, selectedTier, quantities, step);
     if (buildWhatsappUrl(lastMsg).length <= SAFE_WA_URL_LENGTH) {
       return {
         message: lastMsg,
         pricesOmittedForLength: items.length > 0 && !step.withPrices,
+        commentTruncatedOrOmitted:
+          commentCodePoints > 0 &&
+          step.commentMaxChars !== null &&
+          commentCodePoints > step.commentMaxChars,
       };
     }
   }
@@ -183,28 +191,6 @@ export function buildMessageWithMeta(
   return {
     message: hardTrimmed ? `${hardTrimmed}${ellipsis}` : '',
     pricesOmittedForLength: items.length > 0,
+    commentTruncatedOrOmitted: commentCodePoints > 0,
   };
-}
-
-export function buildMessageWithinLimit(
-  name: string,
-  comment: string,
-  items: Product[],
-  selectedTier: Record<string, PriceTierKey>,
-  quantities?: Record<string, number>
-): string {
-  return buildMessageWithMeta(name, comment, items, selectedTier, quantities).message;
-}
-
-export function openWhatsappMessage(
-  name: string,
-  comment: string,
-  items: Product[],
-  selectedTier: Record<string, PriceTierKey>,
-  quantities?: Record<string, number>
-): string {
-  const msg = buildMessageWithinLimit(name, comment, items, selectedTier, quantities);
-  const url = buildWhatsappUrl(msg);
-  window.open(url, '_blank', 'noopener,noreferrer');
-  return url;
 }

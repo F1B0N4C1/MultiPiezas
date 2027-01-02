@@ -2,7 +2,7 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
-export interface FirebaseAppletConfig {
+interface FirebaseAppletConfig {
   apiKey: string;
   authDomain: string;
   projectId: string;
@@ -23,7 +23,7 @@ function isValidFirebaseConfig(cfg: FirebaseAppletConfig | null): cfg is Firebas
   return Boolean(cfg && cfg.apiKey && cfg.projectId && cfg.appId && cfg.authDomain);
 }
 
-export const firebaseConfig: FirebaseAppletConfig | null = isValidFirebaseConfig(rawConfig)
+const firebaseConfig: FirebaseAppletConfig | null = isValidFirebaseConfig(rawConfig)
   ? rawConfig
   : null;
 
@@ -42,4 +42,4 @@ if (firebaseConfig) {
       : getFirestore(app);
 }
 
-export { app, auth, db };
+export { auth, db };

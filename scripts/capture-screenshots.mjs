@@ -66,10 +66,15 @@ try {
 
 const { chromium } = playwright;
 
-async function waitForAssets(page) {
-  await page.evaluate(async () => {
+async function waitForAssets(page, { onlyVisible = true } = {}) {
+  await page.evaluate(async (visibleOnly) => {
     await document.fonts.ready;
-    const imgs = Array.from(document.querySelectorAll('img'));
+    const vh = window.innerHeight || 900;
+    const imgs = Array.from(document.querySelectorAll('img')).filter((img) => {
+      if (!visibleOnly) return true;
+      const rect = img.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && rect.top < vh + 200 && rect.bottom > -200;
+    });
     await Promise.all(
       imgs.map((img) => {
         if (img.complete) return Promise.resolve();
@@ -80,18 +85,39 @@ async function waitForAssets(page) {
         });
       })
     );
-  });
+  }, onlyVisible);
   await page.waitForTimeout(250);
+}
+
+async function scrollToLoadAllLazyImages(page) {
+  await page.evaluate(async () => {
+    const step = 600;
+    const maxScroll = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+    for (let y = 0; y <= maxScroll; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    window.scrollTo(0, 0);
+  });
+  await waitForAssets(page, { onlyVisible: false });
 }
 
 async function waitForCatalog(page) {
   await page.waitForSelector('section#catalogo article, section#catalogo [role="alert"], section#catalogo .border-dashed', {
     timeout: 15000,
   });
-  await waitForAssets(page);
+  await waitForAssets(page, { onlyVisible: true });
   const count = await page.locator('section#catalogo article').count();
   console.log(`  Productos cargados en DOM: ${count}`);
   return count;
+}
+
+async function resetCartAndReload(page) {
+  await page.evaluate(() => {
+    localStorage.removeItem('multipiezas-cart-v3');
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitForCatalog(page);
 }
 
 async function openThreeTierPriceSelect(page) {
@@ -138,7 +164,7 @@ async function runLogin(browser) {
       'Cuando veas el inventario cargado en /admin, presioná ENTER acá para guardar la sesión... '
   );
   rl.close();
-  await context.storageState({ path: AUTH_STATE_PATH });
+  await context.storageState({ path: AUTH_STATE_PATH, indexedDB: true });
   await context.close();
   console.log(`Sesión guardada en ${AUTH_STATE_PATH} (ignorada por Git).`);
 }
@@ -160,7 +186,7 @@ async function captureDesktop(browser) {
   await page.mouse.move(10, 10);
   await page.waitForTimeout(150);
 
-  // 2. Card #1 seleccionada + hover en Card #2
+  // 2. Card #1 seleccionada + hover en Card #2 (incluye toast bajo header)
   const catalogHeading = page.locator('section#catalogo h2').first();
   await catalogHeading.scrollIntoViewIfNeeded();
   await page.waitForTimeout(200);
@@ -175,11 +201,8 @@ async function captureDesktop(browser) {
     path: resolve(DIR_DESKTOP, `desktop_1440x900_${COMMIT}_card-hover-vs-seleccionada.png`),
   });
 
-  // Limpiar selección antes de PriceSelect
-  if ((await cards.count()) >= 1) {
-    await cards.nth(0).locator('button').first().click();
-    await page.waitForTimeout(150);
-  }
+  // Limpiar carrito y toast antes de capturar PriceSelect
+  await resetCartAndReload(page);
 
   // 3. PriceSelect abierto (3 calidades + Alternativo seleccionado)
   const opened = await openThreeTierPriceSelect(page);
@@ -193,7 +216,29 @@ async function captureDesktop(browser) {
     console.warn('  [AVISO] No se encontró ningún PriceSelect desplegable en desktop.');
   }
 
-  // 4. Footer + hover en WhatsappFloat
+  // Limpiar auto-selección/toast provocados por PriceSelect
+  await resetCartAndReload(page);
+
+  // 4. Filtros activos (chips + contador de resultados)
+  const searchInput = page.locator('section#catalogo input[type="search"]');
+  if ((await searchInput.count()) > 0) {
+    await searchInput.scrollIntoViewIfNeeded();
+    await searchInput.fill('a');
+    await page.waitForTimeout(300);
+    await waitForAssets(page, { onlyVisible: true });
+    await page.screenshot({
+      path: resolve(DIR_DESKTOP, `desktop_1440x900_${COMMIT}_filtros-activos.png`),
+    });
+    const clearAll = page.locator('section#catalogo button:has-text("Limpiar todo")');
+    if ((await clearAll.count()) > 0) {
+      await clearAll.click();
+    } else {
+      await searchInput.fill('');
+    }
+    await page.waitForTimeout(250);
+  }
+
+  // 5. Footer + hover en WhatsappFloat (sin selección ni toast)
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.waitForTimeout(300);
   await fab.hover();
@@ -202,10 +247,9 @@ async function captureDesktop(browser) {
     path: resolve(DIR_DESKTOP, `desktop_1440x900_${COMMIT}_fab-hover-footer.png`),
   });
 
-  // 5. Catálogo fullPage
+  // 6. Catálogo fullPage limpio
   await page.mouse.move(10, 10);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await waitForAssets(page);
+  await scrollToLoadAllLazyImages(page);
   await page.screenshot({
     path: resolve(DIR_DESKTOP, `desktop_1440x900_${COMMIT}_catalogo-full.png`),
     fullPage: true,
@@ -225,12 +269,12 @@ async function captureMobile(browser) {
   await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
   await waitForCatalog(page);
 
-  // 6. Hero + filtros + fila 1 + FAB
+  // 7. Hero + filtros + fila 1 + FAB
   await page.screenshot({
     path: resolve(DIR_MOBILE, `movil_390x844_${COMMIT}_hero-filtros-fila1.png`),
   });
 
-  // 7. PriceSelect bottom-sheet
+  // 8. PriceSelect bottom-sheet
   const opened = await openThreeTierPriceSelect(page);
   if (opened) {
     await page.screenshot({
@@ -242,7 +286,10 @@ async function captureMobile(browser) {
     console.warn('  [AVISO] No se encontró ningún PriceSelect desplegable en móvil.');
   }
 
-  // 8 y 9. CartModal con 2 repuestos (sin nombre y con "Juan Pérez"; NO clic en wa.me)
+  // Reiniciar carrito para garantizar exactamente 2 repuestos seleccionados en CartModal
+  await resetCartAndReload(page);
+
+  // 9. CartModal con 2 repuestos y cantidad 2x en el primero (nombre vacío, CTA verde activo; NO clic en wa.me)
   const cards = page.locator('section#catalogo article');
   if ((await cards.count()) >= 2) {
     await cards.nth(0).locator('button').first().click();
@@ -252,12 +299,22 @@ async function captureMobile(browser) {
   }
   await page.locator('button[aria-label^="Consultar por WhatsApp"]').click();
   await page.waitForSelector('#cart-modal-title', { timeout: 5000 });
-  await waitForAssets(page);
+  const incBtn = page.locator('button[aria-label^="Aumentar cantidad"]').first();
+  if ((await incBtn.count()) > 0) {
+    await incBtn.click();
+    await page.waitForTimeout(150);
+  }
+  await waitForAssets(page, { onlyVisible: true });
   await page.screenshot({
-    path: resolve(DIR_MOBILE, `movil_390x844_${COMMIT}_cartmodal-sin-nombre.png`),
+    path: resolve(DIR_MOBILE, `movil_390x844_${COMMIT}_cartmodal-con-items.png`),
   });
 
+  // 10. CartModal con nombre + confirmación "¿Confirmar?" de Limpiar
   await page.fill('#clientName', 'Juan Pérez');
+  const clearBtn = page.locator('button:has-text("Limpiar")').first();
+  if ((await clearBtn.count()) > 0) {
+    await clearBtn.click();
+  }
   await page.waitForTimeout(200);
   await page.screenshot({
     path: resolve(DIR_MOBILE, `movil_390x844_${COMMIT}_cartmodal-listo.png`),
@@ -266,9 +323,9 @@ async function captureMobile(browser) {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
 
-  // 10. Footer + HowItWorks abierto + WhatsappFloat (con badge)
+  // 11. Footer + HowItWorks + WhatsappFloat (con badge)
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await waitForAssets(page);
+  await waitForAssets(page, { onlyVisible: true });
   await page.screenshot({
     path: resolve(DIR_MOBILE, `movil_390x844_${COMMIT}_footer-y-fab.png`),
   });
@@ -286,16 +343,15 @@ async function captureMobile(browser) {
   await page320.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
   await waitForCatalog(page320);
 
-  // 11. Footer en 320x640
+  // 12. Footer en 320x640
   await page320.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page320.waitForTimeout(250);
   await page320.screenshot({
     path: resolve(DIR_MOBILE, `movil_320x640_${COMMIT}_footer.png`),
   });
 
-  // 12. FullPage en 320x640
-  await page320.evaluate(() => window.scrollTo(0, 0));
-  await waitForAssets(page320);
+  // 13. FullPage en 320x640 (scroll progresivo para cargar lazy images)
+  await scrollToLoadAllLazyImages(page320);
   await page320.screenshot({
     path: resolve(DIR_MOBILE, `movil_320x640_${COMMIT}_full.png`),
     fullPage: true,
@@ -323,7 +379,7 @@ async function captureAdmin(browser) {
   await page.waitForSelector('table tbody tr, button:has-text("Nuevo repuesto")', {
     timeout: 15000,
   });
-  await waitForAssets(page);
+  await waitForAssets(page, { onlyVisible: true });
 
   await page.screenshot({
     path: resolve(DIR_ADMIN, `admin_1440x900_${COMMIT}_listado-inventario.png`),

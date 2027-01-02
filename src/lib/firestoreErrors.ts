@@ -5,25 +5,17 @@ export enum OperationType {
   UPDATE = 'update',
   DELETE = 'delete',
   LIST = 'list',
-  GET = 'get',
   WRITE = 'write',
 }
 
 export class FirestoreUserError extends Error {
-  readonly code: string;
-  readonly operationType: OperationType;
-  readonly path: string | null;
-
-  constructor(message: string, code: string, operationType: OperationType, path: string | null) {
+  constructor(message: string) {
     super(message);
     this.name = 'FirestoreUserError';
-    this.code = code;
-    this.operationType = operationType;
-    this.path = path;
   }
 }
 
-export function extractFirebaseErrorCode(error: unknown): string {
+function extractFirebaseErrorCode(error: unknown): string {
   if (error instanceof FirebaseError) {
     return error.code;
   }
@@ -65,7 +57,7 @@ export function mapFirestoreErrorToUserMessage(
     case 'cancelled':
       return 'La operación fue interrumpida. Intentá nuevamente.';
     default:
-      if (operationType === OperationType.LIST || operationType === OperationType.GET) {
+      if (operationType === OperationType.LIST) {
         return 'No pudimos cargar los datos del inventario. Intentá actualizar la página.';
       }
       if (operationType === OperationType.DELETE) {
@@ -77,9 +69,6 @@ export function mapFirestoreErrorToUserMessage(
 
 export function toUserErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof FirestoreUserError) {
-    return error.message;
-  }
-  if (error instanceof Error && error.message && !error.message.trim().startsWith('{')) {
     return error.message;
   }
   return fallback;
@@ -94,5 +83,5 @@ export function handleFirestoreError(
   const userMessage = mapFirestoreErrorToUserMessage(error, operationType);
   // Registro técnico sin metadatos personales (ni UID, ni correo, ni providerInfo).
   console.error('Firestore Error:', { code, operationType, path });
-  throw new FirestoreUserError(userMessage, code, operationType, path);
+  throw new FirestoreUserError(userMessage);
 }

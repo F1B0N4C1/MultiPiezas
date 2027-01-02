@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Copy, ExternalLink, MessageCircle, Minus, Plus, X } from 'lucide-react';
+import { MAX_QUANTITY } from '../hooks/useCart';
 import type { PriceTierKey, Product } from '../types/product';
+import { getFocusableElements, lockBodyScroll } from '../utils/dom';
 import { formatBs } from '../utils/format';
 import { getOptimizedImageUrl } from '../utils/imagekit';
 import { getActiveTier, getTierEntries } from '../utils/pricing';
@@ -68,10 +70,13 @@ export function CartModal({
   const [openedNotice, setOpenedNotice] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
-  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  onCloseRef.current = onClose;
 
   const selectedItems = useMemo(() => {
     const byId = new Map(products.map((p) => [p.id, p]));
@@ -98,7 +103,11 @@ export function CartModal({
     };
   }, [selectedItems, selectedTier, quantities]);
 
-  const { message: waMessage, pricesOmittedForLength } = useMemo(
+  const {
+    message: waMessage,
+    pricesOmittedForLength,
+    commentTruncatedOrOmitted,
+  } = useMemo(
     () =>
       buildMessageWithMeta(
         clientName.trim(),
@@ -115,29 +124,33 @@ export function CartModal({
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const unlockScroll = lockBodyScroll();
     modalRef.current?.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== 'Tab' || !modalRef.current) return;
-      const focusable = Array.from(
-        modalRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
-        )
-      ).filter((el) => el.offsetParent !== null);
+      const focusable = getFocusableElements(modalRef.current);
       if (focusable.length === 0) return;
 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
+      if (e.shiftKey) {
+        if (
+          document.activeElement === first ||
+          document.activeElement === modalRef.current ||
+          !modalRef.current.contains(document.activeElement)
+        ) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (
+        document.activeElement === last ||
+        !modalRef.current.contains(document.activeElement)
+      ) {
         e.preventDefault();
         first.focus();
       }
@@ -145,17 +158,18 @@ export function CartModal({
 
     document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      unlockScroll();
       document.removeEventListener('keydown', onKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
       setOpenedNotice(false);
       setConfirmClear(false);
       setCopied(false);
+      setCopyError(false);
     }
   }, [open]);
 
@@ -180,12 +194,36 @@ export function CartModal({
   const sendLabel = hasItems ? 'Enviar pedido' : 'Enviar consulta';
 
   const handleCopyMessage = async () => {
+    setCopyError(false);
     try {
-      await navigator.clipboard.writeText(waMessage);
-      setCopied(true);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(waMessage);
+        setCopied(true);
+        return;
+      }
     } catch {
-      setCopied(false);
+      // Intenta fallback legacy.
     }
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = waMessage;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      textarea.style.pointerEvents = 'none';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      if (ok) {
+        setCopied(true);
+        return;
+      }
+    } catch {
+      // Ambos métodos fallaron.
+    }
+    setCopied(false);
+    setCopyError(true);
   };
 
   return (
@@ -196,7 +234,7 @@ export function CartModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
       <div
         ref={modalRef}
@@ -211,7 +249,6 @@ export function CartModal({
             <p className="mt-0.5 text-sm text-text-muted">{subtitle}</p>
           </div>
           <button
-            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Cerrar modal"
@@ -322,9 +359,10 @@ export function CartModal({
                         </span>
                         <button
                           type="button"
+                          disabled={qty >= MAX_QUANTITY}
                           onClick={() => onSetQuantity(item.id, qty + 1)}
                           aria-label={`Aumentar cantidad de ${item.name}`}
-                          className="flex h-9 w-9 items-center justify-center text-text transition hover:bg-white/10"
+                          className="flex h-9 w-9 items-center justify-center text-text transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -374,13 +412,15 @@ export function CartModal({
               />
             </div>
 
-            {pricesOmittedForLength && (
+            {(pricesOmittedForLength || commentTruncatedOrOmitted) && (
               <p className="rounded-xl border border-amber/30 bg-amber/10 px-3.5 py-2 text-xs text-amber-200">
-                Tu pedido es muy largo: resumimos el mensaje sin precios para que entre completo en WhatsApp.
+                {pricesOmittedForLength
+                  ? 'Tu pedido es muy largo: resumimos el mensaje sin precios para que entre completo en WhatsApp.'
+                  : 'Tu comentario era muy largo y se recortó para que el mensaje entre completo en WhatsApp.'}
               </p>
             )}
 
-            {openedNotice && waUrl && (
+            {openedNotice && (
               <div
                 role="status"
                 aria-live="polite"
@@ -417,6 +457,11 @@ export function CartModal({
                     )}
                   </button>
                 </div>
+                {copyError && (
+                  <p className="text-amber-200">
+                    No pudimos copiarlo automáticamente. Usá &ldquo;Abrir enlace directo&rdquo;.
+                  </p>
+                )}
               </div>
             )}
           </div>

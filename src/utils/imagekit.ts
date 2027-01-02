@@ -1,26 +1,14 @@
-export interface ImageTransformOptions {
+export { sanitizeImageUrl } from './csvCore.mjs';
+import { sanitizeImageUrl } from './csvCore.mjs';
+
+interface ImageTransformOptions {
   width: number;
   quality?: number;
 }
 
 /**
- * Limpia y valida URLs de imagen: rechaza valores basura como "." o esquemas no HTTP(S).
- */
-export function sanitizeImageUrl(raw: string | undefined | null): string {
-  const trimmed = (raw ?? '').trim();
-  if (!trimmed || trimmed === '.' || trimmed === '-') return '';
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
-    return parsed.toString();
-  } catch {
-    return '';
-  }
-}
-
-/**
  * Aplica o reemplaza parámetros de transformación de ImageKit (?tr=w-...,q-...,f-auto)
- * sin duplicar la query string si la URL ya los tenía.
+ * preservando transformaciones encadenadas (:) y limpiando segmentos /tr:.../ de la ruta.
  */
 export function getOptimizedImageUrl(
   raw: string | undefined | null,
@@ -32,15 +20,40 @@ export function getOptimizedImageUrl(
   try {
     const url = new URL(clean);
     if (url.hostname === 'ik.imagekit.io' || url.hostname.endsWith('.imagekit.io')) {
+      const steps: string[] = [];
+
+      const segments = url.pathname.split('/');
+      const cleanSegments: string[] = [];
+      for (const seg of segments) {
+        if (seg.startsWith('tr:')) {
+          const pathTr = seg.slice(3);
+          for (const step of pathTr.split(':')) {
+            if (step.trim()) steps.push(step.trim());
+          }
+        } else {
+          cleanSegments.push(seg);
+        }
+      }
+      url.pathname = cleanSegments.join('/') || '/';
+
       const existing = url.searchParams.get('tr');
-      const parts = existing
-        ? existing
-            .split(',')
-            .map((p) => p.trim())
-            .filter((p) => p && !p.startsWith('w-') && !p.startsWith('q-') && !p.startsWith('f-'))
-        : [];
-      parts.push(`w-${width}`, `q-${quality}`, 'f-auto');
-      url.searchParams.set('tr', parts.join(','));
+      if (existing) {
+        for (const step of existing.split(':')) {
+          if (step.trim()) steps.push(step.trim());
+        }
+      }
+
+      const firstKept =
+        steps.length > 0
+          ? steps[0]
+              .split(',')
+              .map((p) => p.trim())
+              .filter((p) => p && !p.startsWith('w-') && !p.startsWith('q-') && !p.startsWith('f-'))
+          : [];
+      const remainingSteps = steps.slice(1);
+      const resizeStep = [...firstKept, `w-${width}`, `q-${quality}`, 'f-auto'].join(',');
+      const finalTr = [resizeStep, ...remainingSteps].join(':');
+      url.searchParams.set('tr', finalTr);
       return url.toString();
     }
     return clean;

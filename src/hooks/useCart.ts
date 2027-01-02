@@ -3,7 +3,7 @@ import { CART_STORAGE_KEY } from '../config/constants';
 import type { PersistedCart, PriceTierKey, Product } from '../types/product';
 
 const MIN_QUANTITY = 1;
-const MAX_QUANTITY = 999;
+export const MAX_QUANTITY = 999;
 
 function clampQuantity(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return MIN_QUANTITY;
@@ -16,7 +16,7 @@ function readPersistedCart(): Required<PersistedCart> {
     if (!raw) return { selected: [], selectedTier: {}, quantities: {} };
     const parsed = JSON.parse(raw) as Partial<PersistedCart>;
     const selected = Array.isArray(parsed.selected)
-      ? parsed.selected.filter((id): id is string => typeof id === 'string')
+      ? Array.from(new Set(parsed.selected.filter((id): id is string => typeof id === 'string')))
       : [];
     const selectedTier: Record<string, PriceTierKey> = {};
     if (parsed.selectedTier && typeof parsed.selectedTier === 'object') {
@@ -29,10 +29,7 @@ function readPersistedCart(): Required<PersistedCart> {
     const quantities: Record<string, number> = {};
     if (parsed.quantities && typeof parsed.quantities === 'object') {
       for (const [k, v] of Object.entries(parsed.quantities)) {
-        const clamped = clampQuantity(v);
-        if (clamped >= MIN_QUANTITY) {
-          quantities[k] = clamped;
-        }
+        quantities[k] = clampQuantity(v);
       }
     }
     return { selected, selectedTier, quantities };
@@ -53,20 +50,21 @@ function writePersistedCart(cart: Required<PersistedCart>): void {
  * Estado del carrito completamente separado del caché del catálogo:
  * tocar el carrito o elegir una calidad NUNCA reinicia el TTL de los productos.
  */
-export function useCart(products: Product[]) {
+export function useCart(products: Product[], catalogReady = products.length > 0) {
   const [cart, setCart] = useState<Required<PersistedCart>>(() => readPersistedCart());
 
   useEffect(() => {
     writePersistedCart(cart);
   }, [cart]);
 
-  // Limpia IDs, calidades y cantidades huérfanas cuando el catálogo se actualiza.
+  // Limpia IDs, calidades y cantidades huérfanas cuando el catálogo ya cargó (incluso con 0 productos).
   useEffect(() => {
-    if (products.length === 0) return;
+    if (!catalogReady) return;
     const byId = new Map(products.map((p) => [p.id, p]));
 
     setCart((prev) => {
       const nextSelected = prev.selected.filter((id) => byId.has(id));
+      const nextSelectedSet = new Set(nextSelected);
       const nextTiers: Record<string, PriceTierKey> = {};
       const nextQuantities: Record<string, number> = {};
       let changed = nextSelected.length !== prev.selected.length;
@@ -81,7 +79,7 @@ export function useCart(products: Product[]) {
       }
 
       for (const [id, qty] of Object.entries(prev.quantities)) {
-        if (byId.has(id) && nextSelected.includes(id)) {
+        if (nextSelectedSet.has(id)) {
           nextQuantities[id] = clampQuantity(qty);
         } else {
           changed = true;
@@ -91,7 +89,7 @@ export function useCart(products: Product[]) {
       if (!changed) return prev;
       return { selected: nextSelected, selectedTier: nextTiers, quantities: nextQuantities };
     });
-  }, [products]);
+  }, [products, catalogReady]);
 
   const toggleProduct = useCallback((id: string) => {
     setCart((prev) => {
@@ -137,12 +135,17 @@ export function useCart(products: Product[]) {
   }, []);
 
   const clearCart = useCallback(() => {
-    setCart((prev) => ({ ...prev, selected: [], quantities: {} }));
+    setCart({ selected: [], selectedTier: {}, quantities: {} });
   }, []);
 
+  const productIds = useMemo(() => new Set(products.map((p) => p.id)), [products]);
   const totalUnits = useMemo(
-    () => cart.selected.reduce((sum, id) => sum + (cart.quantities[id] ?? 1), 0),
-    [cart.selected, cart.quantities]
+    () =>
+      cart.selected.reduce(
+        (sum, id) => (productIds.has(id) ? sum + (cart.quantities[id] ?? 1) : sum),
+        0
+      ),
+    [cart.selected, cart.quantities, productIds]
   );
 
   return {

@@ -16,27 +16,13 @@ import { toUserErrorMessage } from '../../lib/firestoreErrors';
 import { batchImportProducts } from '../../services/productsService';
 import type { CsvImportSummary, TierNumberMap } from '../../types/product';
 import { parseCatalogCsv } from '../../utils/csvParser';
+import { getFocusableElements, lockBodyScroll } from '../../utils/dom';
 import { formatBs } from '../../utils/format';
 
-export interface CsvImportModalProps {
+interface CsvImportModalProps {
   open: boolean;
   onClose: () => void;
   onImported: () => Promise<void>;
-}
-
-function getFocusableElements(container: HTMLElement): HTMLElement[] {
-  const selector = [
-    'a[href]',
-    'button:not([disabled])',
-    'input:not([disabled])',
-    'select:not([disabled])',
-    'textarea:not([disabled])',
-    '[tabindex]:not([tabindex="-1"])',
-  ].join(',');
-
-  return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
-    (el) => el.offsetParent !== null
-  );
 }
 
 function formatTierCompact(map: TierNumberMap): string {
@@ -85,9 +71,8 @@ export function CsvImportModal({ open, onClose, onImported }: CsvImportModalProp
 
   useEffect(() => {
     if (!open) return;
-    const prevOverflow = document.body.style.overflow;
+    const unlockScroll = lockBodyScroll();
     const prevActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    document.body.style.overflow = 'hidden';
 
     const focusTimer = window.setTimeout(() => {
       closeBtnRef.current?.focus();
@@ -123,7 +108,7 @@ export function CsvImportModal({ open, onClose, onImported }: CsvImportModalProp
     return () => {
       window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
+      unlockScroll();
       prevActive?.focus();
     };
   }, [open]);
@@ -185,11 +170,21 @@ export function CsvImportModal({ open, onClose, onImported }: CsvImportModalProp
     if (!summary || summary.valid.length === 0 || importing) return;
     setImporting(true);
     setImportError(null);
+    let partialCount = 0;
     try {
-      const count = await batchImportProducts(summary.valid);
+      const count = await batchImportProducts(summary.valid, (committed) => {
+        partialCount = committed;
+      });
       setImportedCount(count);
       await onImported();
     } catch (err: unknown) {
+      if (partialCount > 0) {
+        try {
+          await onImported();
+        } catch {
+          // Conserva el mensaje de error principal del lote parcial.
+        }
+      }
       setImportError(
         toUserErrorMessage(err, 'Ocurrió un error al importar el catálogo. Intentá nuevamente.')
       );
@@ -222,7 +217,7 @@ export function CsvImportModal({ open, onClose, onImported }: CsvImportModalProp
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl animate-scale-in"
+        className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl animate-scale-in"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
@@ -398,8 +393,10 @@ export function CsvImportModal({ open, onClose, onImported }: CsvImportModalProp
                           <tbody className="divide-y divide-border">
                             {previewRows.map((row) => {
                               const meta = getCategoryMeta(row.product.cat);
+                              const hasNumericCost = Object.keys(row.cost.costs).length > 0;
+                              const hasNotes = row.cost.notes.length > 0;
                               return (
-                                <tr key={row.docId} className="hover:bg-surface/60">
+                                <tr key={`${row.rowNumber}-${row.docId}`} className="hover:bg-surface/60">
                                   <td className="px-3 py-2.5 align-top font-mono text-[11px] text-text-dim">
                                     <div>F{row.rowNumber}</div>
                                     <div className="text-text-muted">{row.docId}</div>
@@ -422,7 +419,16 @@ export function CsvImportModal({ open, onClose, onImported }: CsvImportModalProp
                                     {formatTierCompact(row.product.prices)}
                                   </td>
                                   <td className="px-3 py-2.5 align-top text-amber">
-                                    {row.hasCosts ? formatTierCompact(row.cost.costs) : <span className="text-text-dim">—</span>}
+                                    {hasNumericCost ? (
+                                      <>
+                                        {formatTierCompact(row.cost.costs)}
+                                        {hasNotes ? ' · Nota' : ''}
+                                      </>
+                                    ) : hasNotes ? (
+                                      'Solo nota'
+                                    ) : (
+                                      <span className="text-text-dim">—</span>
+                                    )}
                                   </td>
                                   <td className="px-3 py-2.5 text-center align-top">
                                     {row.product.img ? (

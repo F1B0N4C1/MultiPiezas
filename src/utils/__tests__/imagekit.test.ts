@@ -33,13 +33,29 @@ describe('getOptimizedImageUrl', () => {
     expect(parsed.searchParams.get('tr')).toBe('w-240,q-75,f-auto');
   });
 
-  it('preserves unrelated ImageKit transform directives while replacing w, q, f', () => {
+  it('preserves unrelated ImageKit transform directives and chained steps', () => {
     const result = getOptimizedImageUrl(
       'https://ik.imagekit.io/ajcp/sample.jpg?tr=fo-auto,w-400,q-80,f-webp',
       { width: 100, quality: 70 }
     );
     const parsed = new URL(result);
     expect(parsed.searchParams.get('tr')).toBe('fo-auto,w-100,q-70,f-auto');
+
+    const chained = getOptimizedImageUrl(
+      'https://ik.imagekit.io/ajcp/sample.jpg?tr=w-400,q-80:rt-90',
+      { width: 240, quality: 75 }
+    );
+    expect(new URL(chained).searchParams.get('tr')).toBe('w-240,q-75,f-auto:rt-90');
+  });
+
+  it('strips path-based ImageKit /tr:.../ segments when applying query transforms', () => {
+    const result = getOptimizedImageUrl(
+      'https://ik.imagekit.io/ajcp/tr:w-200,q-50/a.jpg',
+      { width: 600, quality: 80 }
+    );
+    const parsed = new URL(result);
+    expect(parsed.pathname).toBe('/ajcp/a.jpg');
+    expect(parsed.searchParams.get('tr')).toBe('w-600,q-80,f-auto');
   });
 
   it('adds transform query param when ImageKit URL has none', () => {

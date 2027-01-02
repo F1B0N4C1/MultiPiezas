@@ -1,1 +1,1 @@
-export { parseActiveValue, parseCatalogCsv, parseCsvRows } from './csvCore.mjs';
+export { parseCatalogCsv, parseCsvRows } from './csvCore.mjs';

@@ -50,13 +50,15 @@ describe('calculateMargin', () => {
     expect(calculateMargin(80, 50)).toEqual({ profit: 30, percent: 37.5 });
     expect(calculateMargin(50, 60)).toEqual({ profit: -10, percent: -20 });
     expect(calculateMargin(100, 0)).toEqual({ profit: 100, percent: 100 });
+    expect(calculateMargin(50, 50.001)).toEqual({ profit: 0, percent: 0 });
   });
 
-  it('returns null when sale price or cost is missing, invalid, or sale price <= 0', () => {
+  it('returns null when sale price or cost is missing, invalid, negative, or sale price <= 0', () => {
     expect(calculateMargin(undefined, 50)).toBeNull();
     expect(calculateMargin(100, undefined)).toBeNull();
     expect(calculateMargin(0, 0)).toBeNull();
     expect(calculateMargin(-10, 5)).toBeNull();
+    expect(calculateMargin(100, -50)).toBeNull();
     expect(calculateMargin(Number.NaN, 10)).toBeNull();
   });
 });
@@ -74,8 +76,9 @@ describe('cleanTierMap', () => {
     expect(cleanTierMap(undefined)).toEqual({});
   });
 
-  it('supports omitting zero for public sale prices while keeping zero for private costs', () => {
+  it('supports omitting zero (including values rounding down to 0) for public sale prices', () => {
     expect(cleanTierMap({ genuino: 0, japones: 120 }, false)).toEqual({ japones: 120 });
+    expect(cleanTierMap({ genuino: 0.004 }, false)).toEqual({});
     expect(cleanTierMap({ genuino: 0, japones: 120 }, true)).toEqual({ genuino: 0, japones: 120 });
   });
 });

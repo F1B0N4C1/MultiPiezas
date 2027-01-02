@@ -7,9 +7,9 @@ export const WHATSAPP_PHONE_E164 = `+${WHATSAPP_NUMBER}`;
 export const ADMIN_EMAIL = 'cuellar.cuellar.miguel@gmail.com';
 
 export const PRICE_TIERS: readonly PriceTierDefinition[] = [
-  { key: 'genuino', label: 'Genuino', dotClass: 'bg-primary', textClass: 'text-primary' },
-  { key: 'japones', label: 'Japonés', dotClass: 'bg-amber', textClass: 'text-amber' },
-  { key: 'alternativo', label: 'Alternativo', dotClass: 'bg-blue', textClass: 'text-blue-400' },
+  { key: 'genuino', label: 'Genuino', dotClass: 'bg-primary' },
+  { key: 'japones', label: 'Japonés', dotClass: 'bg-amber' },
+  { key: 'alternativo', label: 'Alternativo', dotClass: 'bg-blue' },
 ] as const;
 
 export const CATALOG_CACHE_KEY = 'multipiezas-catalog-cache-v3';
@@ -25,7 +25,7 @@ export const DESKTOP_BREAKPOINT_PX = 1024;
 export const PAGE_SIZE_DESKTOP = 20;
 export const PAGE_SIZE_MOBILE = 12;
 
-export const CATEGORY_LABELS: Record<string, { label: string; emoji: string; badgeClass: string }> = {
+const CATEGORY_LABELS: Record<string, { label: string; emoji: string; badgeClass: string }> = {
   auto: {
     label: 'Autos',
     emoji: '🚗',

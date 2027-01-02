@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, X } from 'lucide-react';
 import type { PriceTierKey, Product } from '../types/product';
+import { getFocusableElements, lockBodyScroll } from '../utils/dom';
 import { formatBs } from '../utils/format';
 import { getActiveTier, getTierEntries } from '../utils/pricing';
 
@@ -35,6 +36,9 @@ export function PriceSelect({
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const scrollStartYRef = useRef(0);
+  const isMobileRef = useRef(isMobile);
+
+  isMobileRef.current = isMobile;
 
   const entries = getTierEntries(product.prices).sort((a, b) => b.amount - a.amount);
   const activeTier = getActiveTier(product, selectedTier);
@@ -62,16 +66,35 @@ export function PriceSelect({
   }, [entries.length]);
 
   useEffect(() => {
-    if (!open) return;
     const mq = window.matchMedia(MOBILE_MEDIA);
     setIsMobile(mq.matches);
     const onMqChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
     mq.addEventListener('change', onMqChange);
+    return () => mq.removeEventListener('change', onMqChange);
+  }, []);
 
-    scrollStartYRef.current = window.scrollY;
-    if (!mq.matches) {
+  useEffect(() => {
+    if (!open || !isMobile) return;
+    return lockBodyScroll();
+  }, [open, isMobile]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (!isMobile) {
       computePosition();
     }
+    const timer = window.setTimeout(() => {
+      if (!menuRef.current) return;
+      const selected = menuRef.current.querySelector<HTMLElement>('[role="option"][aria-selected="true"]');
+      const firstOption = menuRef.current.querySelector<HTMLElement>('[role="option"]');
+      (selected ?? firstOption ?? menuRef.current).focus();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [open, isMobile, computePosition]);
+
+  useEffect(() => {
+    if (!open) return;
+    scrollStartYRef.current = window.scrollY;
 
     const onClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
@@ -85,13 +108,13 @@ export function PriceSelect({
       }
     };
     const onScroll = () => {
-      if (mq.matches) return;
+      if (isMobileRef.current) return;
       if (Math.abs(window.scrollY - scrollStartYRef.current) > SCROLL_CLOSE_THRESHOLD_PX) {
         setOpen(false);
       }
     };
     const onResize = () => {
-      if (!mq.matches) computePosition();
+      if (!isMobileRef.current) computePosition();
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -110,34 +133,38 @@ export function PriceSelect({
         const currentIndex = options.indexOf(document.activeElement as HTMLElement);
         const nextIndex =
           e.key === 'ArrowDown'
-            ? (currentIndex + 1) % options.length
-            : (currentIndex - 1 + options.length) % options.length;
+            ? currentIndex === -1
+              ? 0
+              : (currentIndex + 1) % options.length
+            : currentIndex === -1
+              ? options.length - 1
+              : (currentIndex - 1 + options.length) % options.length;
         options[nextIndex]?.focus();
         return;
       }
 
-      if (e.key === 'Tab' && mq.matches) {
-        const focusable = Array.from(
-          menuRef.current.querySelectorAll<HTMLElement>('button:not([disabled])')
-        ).filter((el) => el.offsetParent !== null);
+      if (e.key === 'Tab' && isMobileRef.current) {
+        const focusable = getFocusableElements(menuRef.current);
         if (focusable.length === 0) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
+        if (e.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !menuRef.current.contains(document.activeElement)
+          ) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !menuRef.current.contains(document.activeElement)
+        ) {
           e.preventDefault();
           first.focus();
         }
       }
     };
-
-    const lockedScroll = mq.matches;
-    const prevOverflow = lockedScroll ? document.body.style.overflow : '';
-    if (lockedScroll) {
-      document.body.style.overflow = 'hidden';
-    }
 
     document.addEventListener('mousedown', onClickOutside);
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
@@ -145,16 +172,17 @@ export function PriceSelect({
     document.addEventListener('keydown', onKeyDown);
 
     return () => {
-      mq.removeEventListener('change', onMqChange);
-      if (lockedScroll) {
-        document.body.style.overflow = prevOverflow;
-      }
       document.removeEventListener('mousedown', onClickOutside);
       window.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('resize', onResize);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [open, computePosition]);
+
+  const handleClose = () => {
+    setOpen(false);
+    toggleRef.current?.focus();
+  };
 
   const handleChooseTier = (tierKey: PriceTierKey) => {
     onSelectTier(product.id, tierKey);
@@ -171,6 +199,7 @@ export function PriceSelect({
     );
   }
 
+  const resolvedTier = activeTier ?? entries[0];
   const canChoose = entries.length > 1;
 
   return (
@@ -194,18 +223,18 @@ export function PriceSelect({
       >
         <span className="flex min-w-0 flex-col items-start gap-0 sm:flex-row sm:items-baseline sm:gap-1.5">
           <span
-            className={`text-[10px] font-semibold leading-tight sm:text-[11px] ${
-              hasChosen ? 'font-bold text-primary' : 'text-text-muted'
+            className={`text-[10px] leading-tight sm:text-[11px] ${
+              hasChosen ? 'font-bold text-primary' : 'font-semibold text-text-muted'
             }`}
           >
-            {hasChosen && activeTier
-              ? activeTier.label
+            {hasChosen
+              ? resolvedTier.label
               : entries.length > 1
                 ? 'Desde'
-                : activeTier?.label}
+                : resolvedTier.label}
           </span>
           <span className="truncate text-[14px] font-bold leading-tight tabular-nums text-white sm:text-base">
-            {activeTier ? formatBs(activeTier.amount) : 'Consultar'}
+            {formatBs(resolvedTier.amount)}
           </span>
         </span>
         {canChoose && (
@@ -221,18 +250,14 @@ export function PriceSelect({
       {open &&
         (isMobile
           ? createPortal(
-              <div
-                className="fixed inset-0 z-50 flex items-end bg-black/70 backdrop-blur-xs"
-                onClick={(e) => {
-                  if (e.target === e.currentTarget) setOpen(false);
-                }}
-              >
+              <div className="fixed inset-0 z-50 flex items-end bg-black/70 backdrop-blur-xs">
                 <div
                   ref={menuRef}
-                  role="listbox"
+                  tabIndex={-1}
+                  role="dialog"
                   aria-modal="true"
-                  aria-label={`Calidades para ${product.name}`}
-                  className="w-full rounded-t-2xl border-t border-white/15 bg-surface-elevated p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl animate-slide-up"
+                  aria-label={`Elegir calidad para ${product.name}`}
+                  className="w-full rounded-t-2xl border-t border-white/15 bg-surface-elevated p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] outline-none shadow-2xl animate-slide-up"
                 >
                   <div className="mb-3 flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -248,7 +273,7 @@ export function PriceSelect({
                     </div>
                     <button
                       type="button"
-                      onClick={() => setOpen(false)}
+                      onClick={handleClose}
                       aria-label="Cerrar selector de calidad"
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-text"
                     >
@@ -256,9 +281,13 @@ export function PriceSelect({
                     </button>
                   </div>
 
-                  <div className="flex flex-col gap-1.5">
+                  <div
+                    role="listbox"
+                    aria-label={`Calidades para ${product.name}`}
+                    className="flex flex-col gap-1.5"
+                  >
                     {entries.map((tier) => {
-                      const isSelected = activeTier?.key === tier.key;
+                      const isSelected = resolvedTier.key === tier.key;
                       return (
                         <button
                           key={tier.key}
@@ -296,7 +325,7 @@ export function PriceSelect({
                 className="fixed z-50 flex flex-col gap-0.5 rounded-xl border border-white/15 bg-surface-elevated p-1.5 shadow-2xl"
               >
                 {entries.map((tier) => {
-                  const isSelected = activeTier?.key === tier.key;
+                  const isSelected = resolvedTier.key === tier.key;
                   return (
                     <button
                       key={tier.key}

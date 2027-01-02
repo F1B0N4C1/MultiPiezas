@@ -63,12 +63,13 @@ export function HowItWorks() {
                 </button>
                 <div
                   id={`step-panel-${step.number}`}
+                  aria-hidden={!isOpen}
                   className={`grid transition-[grid-template-rows] duration-200 ease-out ${
                     isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <p className="px-4 pb-4 pl-[4.35rem] text-sm leading-relaxed text-text-muted">
+                    <p className="pb-4 pl-[4.35rem] pr-4 text-sm leading-relaxed text-text-muted">
                       {step.detail}
                     </p>
                   </div>

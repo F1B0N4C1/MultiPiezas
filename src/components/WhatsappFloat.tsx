@@ -18,7 +18,7 @@ function WhatsappIcon({ className = '' }: { className?: string }) {
 
 export function WhatsappFloat({ cartCount = 0, onClick }: WhatsappFloatProps) {
   return (
-    <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-40 sm:bottom-8 sm:right-6">
+    <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-30 sm:bottom-8 sm:right-6">
       <button
         type="button"
         onClick={onClick}
@@ -36,10 +36,7 @@ export function WhatsappFloat({ cartCount = 0, onClick }: WhatsappFloatProps) {
       </button>
 
       {cartCount > 0 && (
-        <span
-          aria-live="polite"
-          className="pointer-events-none absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-bg bg-zinc-950 px-1 text-[11px] font-bold tabular-nums text-primary"
-        >
+        <span className="pointer-events-none absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-bg bg-zinc-950 px-1 text-[11px] font-bold tabular-nums text-primary">
           {cartCount}
         </span>
       )}

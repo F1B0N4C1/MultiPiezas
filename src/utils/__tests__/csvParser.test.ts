@@ -16,6 +16,21 @@ describe('parseCsvRows', () => {
       '80*100',
     ]);
   });
+
+  it('does not start quote mode on inch marks inside unquoted cells', () => {
+    const csv = [
+      'id,name,cat,subcat,genuino',
+      '1,MANGUERA 1/2",AUTO,MOTOR,50',
+      '2,FILTRO ACEITE,AUTO,FILTROS,30',
+    ].join('\n');
+
+    const summary = parseCatalogCsv(csv);
+    expect(summary.valid).toHaveLength(2);
+    expect(summary.valid[0].product.name).toBe('MANGUERA 1/2"');
+    expect(summary.valid[0].product.prices).toEqual({ genuino: 50 });
+    expect(summary.valid[1].product.name).toBe('FILTRO ACEITE');
+    expect(summary.valid[1].product.prices).toEqual({ genuino: 30 });
+  });
 });
 
 describe('parseCatalogCsv', () => {
@@ -53,10 +68,10 @@ describe('parseCatalogCsv', () => {
     expect(second.product.codigo).toBe('SV-096');
   });
 
-  it('handles optional cost_genuino, cost_japones, cost_alternativo, and cost_notes columns', () => {
+  it('handles optional cost columns and ignores N.A. placeholders', () => {
     const csv = [
       'id,name,cat,subcat,genuino,japones,alternativo,img,desc,codigo,cost_genuino,cost_japones,cost_alternativo,cost_notes',
-      '10,FILTRO DE ACEITE,AUTO,FILTROS,"1.250,50",90,60,,,90915-YZZD2,900,60,35,  Proveedor Japón  ',
+      '10,FILTRO DE ACEITE,AUTO,FILTROS,"1.250,50",90,60,,,90915-YZZD2,900,60,N.A.,  Proveedor Japón  ',
       '11,BUJIA IRIDIUM,MOTO,ENCENDIDO,120,,,,,,,,,""',
     ].join('\n');
 
@@ -71,12 +86,52 @@ describe('parseCatalogCsv', () => {
     });
     expect(summary.valid[0].hasCosts).toBe(true);
     expect(summary.valid[0].cost).toEqual({
-      costs: { genuino: 900, japones: 60, alternativo: 35 },
+      costs: { genuino: 900, japones: 60 },
       notes: 'Proveedor Japón',
     });
 
     expect(summary.valid[1].hasCosts).toBe(false);
     expect(summary.valid[1].cost).toEqual({ costs: {}, notes: '' });
+  });
+
+  it('supports accented headers and falls back from empty active to estado', () => {
+    const csv = [
+      'id,name,cat,subcat,Código,Japonés,cost_japonés,active,estado',
+      '20,PASTILLA FRENO,AUTO,FRENOS,PF-20,180,100,,pausado',
+    ].join('\n');
+
+    const summary = parseCatalogCsv(csv);
+    expect(summary.valid).toHaveLength(1);
+    const item = summary.valid[0];
+    expect(item.product.codigo).toBe('PF-20');
+    expect(item.product.prices).toEqual({ japones: 180 });
+    expect(item.cost.costs).toEqual({ japones: 100 });
+    expect(item.product.active).toBe(false);
+    expect(item.hasExplicitActive).toBe(true);
+  });
+
+  it('keeps duplicate IDs without -dup-N suffix, rejects invalid legacyId, and uses deterministic item-* docId', () => {
+    const csv = [
+      'id,name,cat,subcat,codigo',
+      '7,PIEZA VIEJA,AUTO,MOTOR,P-7',
+      '7,PIEZA NUEVA,AUTO,MOTOR,P-7',
+      '12-A,ID NO ESTRICTO,AUTO,MOTOR,X-1',
+      '10000001,ID FUERA RANGO,AUTO,MOTOR,X-2',
+      ',SIN ID,AUTO,MOTOR,OEM-99',
+    ].join('\n');
+
+    const summary = parseCatalogCsv(csv);
+    expect(summary.valid).toHaveLength(5);
+    expect(summary.valid[0].docId).toBe('legacy-7');
+    expect(summary.valid[1].docId).toBe('legacy-7');
+    expect(summary.valid[2].product.legacyId).toBeUndefined();
+    expect(summary.valid[2].docId).toMatch(/^item-[0-9a-f]{8}$/);
+    expect(summary.valid[3].product.legacyId).toBeUndefined();
+    expect(summary.valid[3].docId).toMatch(/^item-[0-9a-f]{8}$/);
+    expect(summary.valid[4].docId).toMatch(/^item-[0-9a-f]{8}$/);
+    // Deterministic across row order
+    const reordered = parseCatalogCsv(['id,name,cat,subcat,codigo', ',SIN ID,AUTO,MOTOR,OEM-99'].join('\n'));
+    expect(reordered.valid[0].docId).toBe(summary.valid[4].docId);
   });
 
   it('skips row with id 55 and empty fields (realistic sheet row 55)', () => {

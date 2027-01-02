@@ -8,15 +8,23 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
+import { CATALOG_CACHE_KEY } from '../config/constants';
 import { db } from '../lib/firebase';
-import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
+import {
+  FirestoreUserError,
+  handleFirestoreError,
+  mapFirestoreErrorToUserMessage,
+  OperationType,
+} from '../lib/firestoreErrors';
 import type {
   ParsedImportRow,
   Product,
   ProductCost,
   ProductCostInput,
   ProductInput,
+  TierNumberMap,
 } from '../types/product';
+import { sliceCodePoints } from '../utils/csvCore.mjs';
 import { cleanSpaces } from '../utils/format';
 import { sanitizeImageUrl } from '../utils/imagekit';
 import { cleanTierMap } from '../utils/pricing';
@@ -24,40 +32,51 @@ import { cleanTierMap } from '../utils/pricing';
 const PRODUCTS_COL = 'products';
 const COSTS_COL = 'productCosts';
 
+export function invalidateCatalogCache(): void {
+  try {
+    localStorage.removeItem(CATALOG_CACHE_KEY);
+  } catch {
+    // Ignora errores de acceso a localStorage en modo privado.
+  }
+}
+
 function ensureDb() {
   if (!db) {
-    throw new Error('La conexión con la base de datos no está configurada todavía.');
+    throw new FirestoreUserError('La conexión con la base de datos no está configurada todavía.');
   }
   return db;
 }
 
 function normalizeProductPayload(input: ProductInput): Record<string, unknown> {
   const payload: Record<string, unknown> = {
-    name: cleanSpaces(input.name).slice(0, 160),
-    codigo: cleanSpaces(input.codigo).slice(0, 80),
-    cat: (cleanSpaces(input.cat).toLowerCase() || 'auto').slice(0, 60),
-    subcat: (cleanSpaces(input.subcat) || 'Otros').slice(0, 80),
+    name: sliceCodePoints(cleanSpaces(input.name), 160),
+    codigo: sliceCodePoints(cleanSpaces(input.codigo), 80),
+    cat: sliceCodePoints(cleanSpaces(input.cat).toLowerCase() || 'auto', 60),
+    subcat: sliceCodePoints(cleanSpaces(input.subcat) || 'Otros', 80),
     prices: cleanTierMap(input.prices, false),
-    img: sanitizeImageUrl(input.img).slice(0, 2048),
-    desc: cleanSpaces(input.desc).slice(0, 1000),
+    img: sliceCodePoints(sanitizeImageUrl(input.img), 2048),
+    desc: sliceCodePoints(cleanSpaces(input.desc), 1000),
     active: Boolean(input.active),
   };
   if (
     typeof input.legacyId === 'number' &&
-    Number.isFinite(input.legacyId) &&
+    Number.isSafeInteger(input.legacyId) &&
     input.legacyId >= 0 &&
     input.legacyId <= 10_000_000
   ) {
-    payload.legacyId = Math.floor(input.legacyId);
+    payload.legacyId = input.legacyId;
   }
   return payload;
 }
 
-function normalizeCostPayload(productId: string, input: ProductCostInput): Record<string, unknown> {
+function normalizeCostPayload(
+  productId: string,
+  input: ProductCostInput
+): { productId: string; costs: TierNumberMap; notes: string } {
   return {
     productId,
     costs: cleanTierMap(input.costs, true),
-    notes: cleanSpaces(input.notes).slice(0, 1000),
+    notes: sliceCodePoints(cleanSpaces(input.notes), 1000),
   };
 }
 
@@ -73,8 +92,6 @@ function mapDocToProduct(id: string, data: Record<string, unknown>): Product {
     img: sanitizeImageUrl(typeof data.img === 'string' ? data.img : ''),
     desc: typeof data.desc === 'string' ? data.desc : '',
     active: data.active === true,
-    createdAt: data.createdAt,
-    updatedAt: data.updatedAt,
   };
 }
 
@@ -117,11 +134,8 @@ export async function fetchAllProductCostsAdmin(): Promise<Map<string, ProductCo
     for (const d of snap.docs) {
       const data = d.data() as Record<string, unknown>;
       map.set(d.id, {
-        productId: typeof data.productId === 'string' ? data.productId : d.id,
         costs: cleanTierMap(data.costs as ProductCost['costs']),
         notes: typeof data.notes === 'string' ? data.notes : '',
-        createdAt: data.createdAt,
-        updatedAt: data.updatedAt,
       });
     }
     return map;
@@ -180,9 +194,14 @@ export async function saveProductWithCost(
     }
 
     await batch.commit();
+    invalidateCatalogCache();
     return productId;
   } catch (err) {
-    handleFirestoreError(err, existingId ? OperationType.UPDATE : OperationType.CREATE, `${PRODUCTS_COL}/${productId}`);
+    handleFirestoreError(
+      err,
+      existingId ? OperationType.UPDATE : OperationType.CREATE,
+      `${PRODUCTS_COL}/${productId}`
+    );
   }
 }
 
@@ -194,6 +213,7 @@ export async function toggleProductActive(id: string, active: boolean): Promise<
       active,
       updatedAt: serverTimestamp(),
     });
+    invalidateCatalogCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
   }
@@ -207,6 +227,7 @@ export async function deleteProductWithCost(id: string): Promise<void> {
     batch.delete(doc(firestore, PRODUCTS_COL, id));
     batch.delete(doc(firestore, COSTS_COL, id));
     await batch.commit();
+    invalidateCatalogCache();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }
@@ -214,12 +235,14 @@ export async function deleteProductWithCost(id: string): Promise<void> {
 
 /**
  * Importación en lotes (<= 15 items por writeBatch para respetar el límite de
- * 20 llamadas existsAfter() de Firestore). Deduplica y usa IDs determinísticos
- * (legacy-N) para que re-importar no genere duplicados ni sobrescriba createdAt.
+ * 20 llamadas existsAfter() de Firestore). Deduplica por docId y fusiona costos/notas
+ * existentes para no sobrescribir datos privados cuando el CSV trae columnas parciales.
  */
-export async function batchImportProducts(rows: ParsedImportRow[]): Promise<number> {
+export async function batchImportProducts(
+  rows: ParsedImportRow[],
+  onChunkCommitted?: (importedSoFar: number) => void
+): Promise<number> {
   const firestore = ensureDb();
-  // Máximo 15 por lote para no superar el límite duro de 20 llamadas existsAfter() por writeBatch en Firestore.
   const chunkSize = 15;
   let imported = 0;
 
@@ -239,7 +262,14 @@ export async function batchImportProducts(rows: ParsedImportRow[]): Promise<numb
     for (const d of existingProductsSnap.docs) {
       existingProductsActive.set(d.id, d.data()?.active === true);
     }
-    const existingCostIds = new Set(existingCostsSnap.docs.map((d) => d.id));
+    const existingCosts = new Map<string, ProductCost>();
+    for (const d of existingCostsSnap.docs) {
+      const data = d.data() as Record<string, unknown>;
+      existingCosts.set(d.id, {
+        costs: cleanTierMap(data.costs as ProductCost['costs']),
+        notes: typeof data.notes === 'string' ? data.notes : '',
+      });
+    }
 
     for (let i = 0; i < uniqueRows.length; i += chunkSize) {
       const chunk = uniqueRows.slice(i, i + chunkSize);
@@ -258,23 +288,22 @@ export async function batchImportProducts(rows: ParsedImportRow[]): Promise<numb
             active: preservedActive,
             updatedAt: serverTimestamp(),
           });
-          existingProductsActive.set(row.docId, preservedActive);
         } else {
           batch.set(prodRef, {
             ...prodPayload,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
-          existingProductsActive.set(row.docId, Boolean(row.product.active));
         }
 
         if (row.hasCosts) {
           const costRef = doc(firestore, COSTS_COL, row.docId);
           const costPayload = normalizeCostPayload(row.docId, row.cost);
-          if (existingCostIds.has(row.docId)) {
+          const prevCost = existingCosts.get(row.docId);
+          if (prevCost) {
             batch.update(costRef, {
-              costs: costPayload.costs,
-              notes: costPayload.notes,
+              costs: { ...prevCost.costs, ...costPayload.costs },
+              notes: costPayload.notes || prevCost.notes,
               updatedAt: serverTimestamp(),
             });
           } else {
@@ -283,16 +312,30 @@ export async function batchImportProducts(rows: ParsedImportRow[]): Promise<numb
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
-            existingCostIds.add(row.docId);
           }
         }
       }
 
       await batch.commit();
       imported += chunk.length;
+      onChunkCommitted?.(imported);
     }
+    invalidateCatalogCache();
     return imported;
   } catch (err) {
+    if (imported > 0) {
+      invalidateCatalogCache();
+      console.error('Firestore Error:', {
+        code: 'partial-write',
+        operationType: OperationType.WRITE,
+        path: PRODUCTS_COL,
+        imported,
+        total: uniqueRows.length,
+      });
+      throw new FirestoreUserError(
+        `Se guardaron ${imported} de ${uniqueRows.length} repuestos antes del error: ${mapFirestoreErrorToUserMessage(err, OperationType.WRITE)}`
+      );
+    }
     handleFirestoreError(err, OperationType.WRITE, PRODUCTS_COL);
   }
 }

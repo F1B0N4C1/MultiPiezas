@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, Menu, X } from 'lucide-react';
 import { getCategoryMeta } from '../config/constants';
 import type { Product } from '../types/product';
+import { getFocusableElements, lockBodyScroll } from '../utils/dom';
 
 interface CategoryFilterProps {
   products: Product[];
@@ -10,6 +11,8 @@ interface CategoryFilterProps {
   onSelect: (cat: string, subcat: string) => void;
 }
 
+const MOBILE_MEDIA = '(max-width: 767px)';
+
 export function CategoryFilter({
   products,
   selectedCat,
@@ -17,79 +20,106 @@ export function CategoryFilter({
   onSelect,
 }: CategoryFilterProps) {
   const [open, setOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(MOBILE_MEDIA).matches
+  );
   const [mobileStep, setMobileStep] = useState<'categories' | 'subcategories'>('categories');
-  const [previewCat, setPreviewCat] = useState<string>(selectedCat);
+  const [browsingCat, setBrowsingCat] = useState<string>(selectedCat);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const isMobileRef = useRef(isMobile);
+
+  isMobileRef.current = isMobile;
+
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_MEDIA);
+    setIsMobile(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of products) {
-      const key = p.cat.toLowerCase();
+      const key = p.cat.trim().toLowerCase();
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [products]);
 
   const subcategories = useMemo(() => {
-    if (previewCat === 'todos') return [];
+    if (browsingCat === 'todos') return [];
     const counts = new Map<string, number>();
     for (const p of products) {
-      if (p.cat.toLowerCase() === previewCat) {
+      if (p.cat.trim().toLowerCase() === browsingCat) {
         counts.set(p.subcat, (counts.get(p.subcat) ?? 0) + 1);
       }
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  }, [products, previewCat]);
+  }, [products, browsingCat]);
 
   const previewCount = useMemo(() => {
-    if (previewCat === 'todos') return products.length;
-    return products.filter((p) => p.cat.toLowerCase() === previewCat).length;
-  }, [products, previewCat]);
+    if (browsingCat === 'todos') return products.length;
+    return products.filter((p) => p.cat.trim().toLowerCase() === browsingCat).length;
+  }, [products, browsingCat]);
 
-  const closePanel = (returnFocus = false) => {
+  const closePanel = useCallback((returnFocus = false) => {
     setOpen(false);
     setMobileStep('categories');
     if (returnFocus) {
       toggleRef.current?.focus();
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!open || !isMobile) return;
+    return lockBodyScroll();
+  }, [open, isMobile]);
+
+  useEffect(() => {
+    if (!open || !isMobile) return;
+    const timer = window.setTimeout(() => {
+      if (!panelRef.current) return;
+      const focusable = getFocusableElements(panelRef.current);
+      (focusable[0] ?? panelRef.current).focus();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [open, isMobile, mobileStep]);
 
   useEffect(() => {
     if (!open) return;
-    setPreviewCat(selectedCat);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         closePanel(true);
         return;
       }
-      if (e.key === 'Tab' && panelRef.current) {
-        const focusable = Array.from(
-          panelRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
-          )
-        ).filter((el) => el.offsetParent !== null);
+      if (e.key === 'Tab' && isMobileRef.current && panelRef.current) {
+        const focusable = getFocusableElements(panelRef.current);
         if (focusable.length === 0) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
+        if (e.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !panelRef.current.contains(document.activeElement)
+          ) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !panelRef.current.contains(document.activeElement)
+        ) {
           e.preventDefault();
           first.focus();
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, selectedCat]);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, closePanel]);
 
   const toggleLabel = useMemo(() => {
     if (selectedCat === 'todos') return 'Categorías';
@@ -97,38 +127,51 @@ export function CategoryFilter({
     return selectedSubcat === 'todos' ? meta.label : `${meta.label}: ${selectedSubcat}`;
   }, [selectedCat, selectedSubcat]);
 
-  const handleChooseCat = (cat: string) => {
-    setPreviewCat(cat);
-    onSelect(cat, 'todos');
+  const handleToggle = () => {
+    if (open) {
+      closePanel(false);
+    } else {
+      setBrowsingCat(selectedCat);
+      setMobileStep('categories');
+      setOpen(true);
+    }
+  };
 
+  const handleChooseCat = (cat: string) => {
     if (cat === 'todos') {
+      setBrowsingCat('todos');
+      onSelect('todos', 'todos');
       closePanel(true);
       return;
     }
 
     const subcatSet = new Set(
-      products.filter((p) => p.cat.toLowerCase() === cat).map((p) => p.subcat)
+      products.filter((p) => p.cat.trim().toLowerCase() === cat).map((p) => p.subcat)
     );
-    if (subcatSet.size > 1) {
+    setBrowsingCat(cat);
+    if (isMobile && subcatSet.size > 1) {
       setMobileStep('subcategories');
     } else {
-      closePanel(true);
+      onSelect(cat, 'todos');
+      if (subcatSet.size <= 1) {
+        closePanel(true);
+      }
     }
   };
 
   const handleChooseSubcat = (subcat: string) => {
-    onSelect(previewCat, subcat);
+    onSelect(browsingCat, subcat);
     closePanel(true);
   };
 
-  const previewMeta = previewCat !== 'todos' ? getCategoryMeta(previewCat) : null;
+  const previewMeta = browsingCat !== 'todos' ? getCategoryMeta(browsingCat) : null;
 
   return (
     <div className="relative w-full sm:w-auto">
       <button
         ref={toggleRef}
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={handleToggle}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="categoriesPanel"
@@ -156,11 +199,12 @@ export function CategoryFilter({
 
           <div
             ref={panelRef}
+            tabIndex={-1}
             id="categoriesPanel"
             role="dialog"
-            aria-modal="true"
+            aria-modal={isMobile ? true : undefined}
             aria-label="Filtrar por categoría"
-            className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col bg-surface animate-slide-up md:absolute md:inset-auto md:left-0 md:top-[calc(100%+0.5rem)] md:h-auto md:w-[640px] md:max-w-[90vw] md:overflow-hidden md:rounded-2xl md:border md:border-white/10 md:shadow-2xl md:animate-scale-in"
+            className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col bg-surface outline-none animate-slide-up md:absolute md:inset-auto md:left-0 md:top-[calc(100%+0.5rem)] md:h-auto md:w-[640px] md:max-w-[90vw] md:overflow-hidden md:rounded-2xl md:border md:border-white/10 md:shadow-2xl md:animate-scale-in"
           >
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 py-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] md:pt-3.5">
               {mobileStep === 'subcategories' && previewMeta ? (
@@ -213,7 +257,7 @@ export function CategoryFilter({
                 </button>
                 {categories.map(([cat, count]) => {
                   const meta = getCategoryMeta(cat);
-                  const isActive = previewCat === cat;
+                  const isActive = browsingCat === cat;
                   return (
                     <button
                       key={cat}
@@ -240,9 +284,9 @@ export function CategoryFilter({
                   mobileStep === 'categories' ? 'hidden md:block' : 'block'
                 }`}
               >
-                {previewCat === 'todos' || subcategories.length <= 1 ? (
+                {browsingCat === 'todos' || subcategories.length <= 1 ? (
                   <p className="px-3 py-4 text-left text-sm text-text-dim">
-                    {previewCat === 'todos'
+                    {browsingCat === 'todos'
                       ? 'Elegí una categoría para filtrar por subcategoría.'
                       : 'No hay subcategorías adicionales para esta categoría.'}
                   </p>
@@ -261,10 +305,10 @@ export function CategoryFilter({
                     <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
                       <button
                         type="button"
-                        aria-pressed={selectedCat === previewCat && selectedSubcat === 'todos'}
+                        aria-pressed={selectedCat === browsingCat && selectedSubcat === 'todos'}
                         onClick={() => handleChooseSubcat('todos')}
                         className={`hidden min-h-[44px] w-full items-center rounded-lg px-3 py-2 text-left text-sm transition md:flex ${
-                          selectedCat === previewCat && selectedSubcat === 'todos'
+                          selectedCat === browsingCat && selectedSubcat === 'todos'
                             ? 'bg-primary/15 font-semibold text-green-300'
                             : 'text-text-muted hover:bg-white/5 hover:text-text'
                         }`}
@@ -273,7 +317,7 @@ export function CategoryFilter({
                       </button>
                       {subcategories.map(([subcat, count]) => {
                         const isActive =
-                          selectedCat === previewCat && selectedSubcat === subcat;
+                          selectedCat === browsingCat && selectedSubcat === subcat;
                         return (
                           <button
                             key={subcat}

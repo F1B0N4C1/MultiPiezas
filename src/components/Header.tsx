@@ -30,10 +30,7 @@ export function Header({ cartCount, onOpenCart }: HeaderProps) {
           <ShoppingCart className="h-5 w-5" aria-hidden="true" />
           <span className="hidden sm:inline">Carrito</span>
           {cartCount > 0 && (
-            <span
-              className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold tabular-nums text-zinc-950"
-              aria-live="polite"
-            >
+            <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold tabular-nums text-zinc-950">
               {cartCount}
             </span>
           )}

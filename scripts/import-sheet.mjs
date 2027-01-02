@@ -20,7 +20,7 @@ function toFirestoreValue(val) {
   if (typeof val === 'boolean') return { booleanValue: val };
   if (typeof val === 'string') return { stringValue: val };
   if (typeof val === 'number') {
-    return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+    return Number.isSafeInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
   }
   if (typeof val === 'object') {
     const fields = {};
@@ -179,12 +179,19 @@ async function commitToFirestore(config, summary) {
     listExistingIds(baseUrl, headers, 'productCosts'),
   ]);
 
+  // Deduplica por docId conservando la última aparición (paridad con productsService.ts).
+  const dedupedById = new Map();
+  for (const row of summary.valid) {
+    dedupedById.set(row.docId, row);
+  }
+  const uniqueRows = [...dedupedById.values()];
+
   const nowIso = new Date().toISOString();
   const chunkSize = 200;
   let imported = 0;
 
-  for (let i = 0; i < summary.valid.length; i += chunkSize) {
-    const chunk = summary.valid.slice(i, i + chunkSize);
+  for (let i = 0; i < uniqueRows.length; i += chunkSize) {
+    const chunk = uniqueRows.slice(i, i + chunkSize);
     const writes = [];
 
     for (const row of chunk) {
@@ -216,28 +223,45 @@ async function commitToFirestore(config, summary) {
       if (row.hasCosts) {
         const costDocName = `${docPrefix}/productCosts/${row.docId}`;
         const costExists = existingCosts.has(row.docId);
-        const costFields = toFirestoreFields({
-          ...(costExists ? {} : { productId: row.docId }),
-          costs: row.cost.costs,
-          notes: row.cost.notes,
-        });
-        costFields.updatedAt = { timestampValue: nowIso };
-        if (!costExists) {
-          costFields.createdAt = { timestampValue: nowIso };
-        }
 
-        const costWrite = {
-          update: {
-            name: costDocName,
-            fields: costFields,
-          },
-        };
         if (costExists) {
-          costWrite.updateMask = {
-            fieldPaths: ['costs', 'notes', 'updatedAt'],
-          };
+          const partialCost = {};
+          const fieldPaths = ['updatedAt'];
+          const costKeys = Object.keys(row.cost.costs);
+          if (costKeys.length > 0) {
+            partialCost.costs = row.cost.costs;
+            for (const tierKey of costKeys) {
+              fieldPaths.push(`costs.${tierKey}`);
+            }
+          }
+          if (row.cost.notes.length > 0) {
+            partialCost.notes = row.cost.notes;
+            fieldPaths.push('notes');
+          }
+          const costFields = toFirestoreFields(partialCost);
+          costFields.updatedAt = { timestampValue: nowIso };
+          writes.push({
+            update: {
+              name: costDocName,
+              fields: costFields,
+            },
+            updateMask: { fieldPaths },
+          });
+        } else {
+          const costFields = toFirestoreFields({
+            productId: row.docId,
+            costs: row.cost.costs,
+            notes: row.cost.notes,
+          });
+          costFields.createdAt = { timestampValue: nowIso };
+          costFields.updatedAt = { timestampValue: nowIso };
+          writes.push({
+            update: {
+              name: costDocName,
+              fields: costFields,
+            },
+          });
         }
-        writes.push(costWrite);
       }
     }
 
@@ -252,7 +276,7 @@ async function commitToFirestore(config, summary) {
     }
 
     imported += chunk.length;
-    console.log(`  Lote confirmado: ${imported}/${summary.valid.length} repuestos.`);
+    console.log(`  Lote confirmado: ${imported}/${uniqueRows.length} repuestos.`);
   }
 
   console.log(`\nImportación completada: ${imported} repuestos procesados.`);

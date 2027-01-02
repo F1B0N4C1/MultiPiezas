@@ -6,9 +6,12 @@ describe('parsePriceNumber', () => {
     expect(parsePriceNumber('150.50')).toBe(150.5);
     expect(parsePriceNumber('150,50')).toBe(150.5);
     expect(parsePriceNumber('99,5')).toBe(99.5);
+    expect(parsePriceNumber('0.500')).toBe(0.5);
+    expect(parsePriceNumber('0,500')).toBe(0.5);
     expect(parsePriceNumber(150.556)).toBe(150.56);
     expect(parsePriceNumber(0)).toBe(0);
     expect(parsePriceNumber('0')).toBe(0);
+    expect(parsePriceNumber(-0)).toBe(0);
   });
 
   it('parses thousands separators with dot or comma', () => {
@@ -17,18 +20,32 @@ describe('parsePriceNumber', () => {
     expect(parsePriceNumber('1.250.000')).toBe(1250000);
   });
 
-  it('parses mixed thousands and decimal separators', () => {
+  it('parses mixed thousands and decimal separators and currency labels', () => {
     expect(parsePriceNumber('1.250,75')).toBe(1250.75);
     expect(parsePriceNumber('1,250.75')).toBe(1250.75);
     expect(parsePriceNumber('Bs. 1.250,75')).toBe(1250.75);
+    expect(parsePriceNumber('Bs. 80')).toBe(80);
+    expect(parsePriceNumber('Bs. 50')).toBe(50);
+    expect(parsePriceNumber('Bs. 1200')).toBe(1200);
+    expect(parsePriceNumber('Bs. 150.50')).toBe(150.5);
+    expect(parsePriceNumber('150,50 Bs.')).toBe(150.5);
+    expect(parsePriceNumber('150.50 Bs.')).toBe(150.5);
+    expect(parsePriceNumber('1.250,75 Bs.')).toBe(1250.75);
   });
 
-  it('returns undefined for empty, invalid, negative, or out-of-range inputs', () => {
+  it('returns undefined for empty, invalid, negative, scientific, junk dots, or out-of-range inputs', () => {
     expect(parsePriceNumber('')).toBeUndefined();
     expect(parsePriceNumber('   ')).toBeUndefined();
     expect(parsePriceNumber(null)).toBeUndefined();
     expect(parsePriceNumber(undefined)).toBeUndefined();
     expect(parsePriceNumber('abc')).toBeUndefined();
+    expect(parsePriceNumber('N.A.')).toBeUndefined();
+    expect(parsePriceNumber('S.P.')).toBeUndefined();
+    expect(parsePriceNumber('...')).toBeUndefined();
+    expect(parsePriceNumber(',,')).toBeUndefined();
+    expect(parsePriceNumber('1e3')).toBeUndefined();
+    expect(parsePriceNumber('.80')).toBeUndefined();
+    expect(parsePriceNumber('150.')).toBeUndefined();
     expect(parsePriceNumber('-150')).toBeUndefined();
     expect(parsePriceNumber(-1)).toBeUndefined();
     expect(parsePriceNumber(Number.NaN)).toBeUndefined();
@@ -40,13 +57,16 @@ describe('parsePriceNumber', () => {
 
 describe('formatBs', () => {
   it('formats integers without decimal digits and suffixes Bs.', () => {
-    const formatted = formatBs(18500);
-    expect(formatted).toBe(`${(18500).toLocaleString('es-BO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} Bs.`);
+    expect(formatBs(18500)).toMatch(/^18[.,]500 Bs\.$/);
+    expect(formatBs(0)).toBe('0 Bs.');
+    expect(formatBs(-0)).toBe('0 Bs.');
+    expect(formatBs(Number.NaN)).toBe('0 Bs.');
+    expect(formatBs(150.001)).toBe('150 Bs.');
+    expect(formatBs(150.996)).toBe('151 Bs.');
   });
 
   it('formats decimals with exactly two decimal digits and suffixes Bs.', () => {
-    const formatted = formatBs(150.5);
-    expect(formatted).toBe(`${(150.5).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.`);
+    expect(formatBs(150.5)).toMatch(/^150[,.]50 Bs\.$/);
   });
 });
 

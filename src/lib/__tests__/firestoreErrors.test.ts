@@ -42,8 +42,14 @@ describe('firestoreErrors', () => {
     }
   });
 
-  it('toUserErrorMessage masks raw JSON strings', () => {
+  it('toUserErrorMessage returns fallback for generic/raw errors and preserves FirestoreUserError', () => {
     const rawJsonErr = new Error('{"error":"secret","authInfo":{"email":"a@b.com"}}');
     expect(toUserErrorMessage(rawJsonErr, 'Error genérico')).toBe('Error genérico');
+
+    const genericErr = new Error('TypeError: Failed to fetch');
+    expect(toUserErrorMessage(genericErr, 'Error amigable')).toBe('Error amigable');
+
+    const userErr = new FirestoreUserError('Mensaje controlado en español');
+    expect(toUserErrorMessage(userErr, 'Error amigable')).toBe('Mensaje controlado en español');
   });
 });

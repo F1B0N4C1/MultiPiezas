@@ -17,6 +17,7 @@ import { ProductCard } from './ProductCard';
 interface CatalogSectionProps {
   products: Product[];
   loading: boolean;
+  retrying?: boolean;
   error: string | null;
   isStale: boolean;
   onRetry: () => void;
@@ -66,6 +67,7 @@ function SkeletonGrid() {
 export function CatalogSection({
   products,
   loading,
+  retrying = false,
   error,
   isStale,
   onRetry,
@@ -85,23 +87,30 @@ export function CatalogSection({
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const pageSizeRef = useRef(pageSize);
+  const debouncedQueryRef = useRef(debouncedQuery);
+
+  pageSizeRef.current = pageSize;
+  debouncedQueryRef.current = debouncedQuery;
 
   useEffect(() => {
     const onResize = () => {
       const next = getResponsivePageSize();
-      setPageSize((prev) => {
-        if (prev === next) return prev;
-        setCurrentPage(1);
-        return next;
-      });
+      if (pageSizeRef.current === next) return;
+      pageSizeRef.current = next;
+      setPageSize(next);
+      setCurrentPage(1);
     };
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
   useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === debouncedQueryRef.current) return;
     const timer = window.setTimeout(() => {
-      setDebouncedQuery(searchInput.trim());
+      debouncedQueryRef.current = trimmed;
+      setDebouncedQuery(trimmed);
       setCurrentPage(1);
     }, 150);
     return () => window.clearTimeout(timer);
@@ -114,7 +123,7 @@ export function CatalogSection({
     const qCode = normalizeCode(debouncedQuery);
 
     const filtered = products.filter((p) => {
-      const matchCat = selectedCat === 'todos' || p.cat.toLowerCase() === selectedCat;
+      const matchCat = selectedCat === 'todos' || p.cat.trim().toLowerCase() === selectedCat;
       const matchSubcat = selectedSubcat === 'todos' || p.subcat === selectedSubcat;
       const catMeta = getCategoryMeta(p.cat);
       const matchQuery =
@@ -166,6 +175,7 @@ export function CatalogSection({
   };
 
   const handleClearSearch = () => {
+    debouncedQueryRef.current = '';
     setSearchInput('');
     setDebouncedQuery('');
     setCurrentPage(1);
@@ -173,6 +183,7 @@ export function CatalogSection({
   };
 
   const handleClearFilters = () => {
+    debouncedQueryRef.current = '';
     setSearchInput('');
     setDebouncedQuery('');
     setSelectedCat('todos');
@@ -196,6 +207,8 @@ export function CatalogSection({
     filteredAndSorted.length === 1
       ? '1 repuesto'
       : `${filteredAndSorted.length} repuestos`;
+
+  const selectedCatLabel = selectedCat !== 'todos' ? getCategoryMeta(selectedCat).label : '';
 
   return (
     <section
@@ -233,7 +246,7 @@ export function CatalogSection({
             )}
           </div>
 
-          <div className="order-2 flex justify-stretch sm:order-1 sm:block">
+          <div className="order-2 flex sm:order-1 sm:block">
             <CategoryFilter
               products={products}
               selectedCat={selectedCat}
@@ -271,10 +284,11 @@ export function CatalogSection({
             {selectedCat !== 'todos' && (
               <button
                 type="button"
+                aria-label={`Quitar filtro de categoría ${selectedCatLabel}`}
                 onClick={() => handleCategorySelect('todos', 'todos')}
                 className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-surface px-3 py-1 font-medium text-text transition hover:border-white/25 hover:bg-surface-elevated"
               >
-                <span>{getCategoryMeta(selectedCat).label}</span>
+                <span>{selectedCatLabel}</span>
                 <X className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
               </button>
             )}
@@ -282,6 +296,7 @@ export function CatalogSection({
             {selectedSubcat !== 'todos' && (
               <button
                 type="button"
+                aria-label={`Quitar filtro de subcategoría ${selectedSubcat}`}
                 onClick={() => handleCategorySelect(selectedCat, 'todos')}
                 className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-surface px-3 py-1 font-medium text-text transition hover:border-white/25 hover:bg-surface-elevated"
               >
@@ -293,6 +308,7 @@ export function CatalogSection({
             {debouncedQuery && (
               <button
                 type="button"
+                aria-label={`Quitar búsqueda ${debouncedQuery}`}
                 onClick={handleClearSearch}
                 className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-white/15 bg-surface px-3 py-1 font-medium text-text transition hover:border-white/25 hover:bg-surface-elevated"
               >
@@ -325,11 +341,12 @@ export function CatalogSection({
           </span>
           <button
             type="button"
+            disabled={retrying}
             onClick={onRetry}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-amber/40 bg-amber/15 px-3.5 py-1 text-xs font-semibold text-amber-100 transition hover:bg-amber/25"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-amber/40 bg-amber/15 px-3.5 py-1 text-xs font-semibold text-amber-100 transition hover:bg-amber/25 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Reintentar
+            <RefreshCw className={`h-3.5 w-3.5 ${retrying ? 'animate-spin' : ''}`} aria-hidden="true" />
+            {retrying ? 'Reintentando…' : 'Reintentar'}
           </button>
         </div>
       )}
@@ -347,11 +364,12 @@ export function CatalogSection({
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
+              disabled={retrying}
               onClick={onRetry}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-text transition hover:bg-white/10"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-text transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Reintentar
+              <RefreshCw className={`h-4 w-4 ${retrying ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {retrying ? 'Reintentando…' : 'Reintentar'}
             </button>
             <a
               href={`https://wa.me/${WHATSAPP_NUMBER}`}

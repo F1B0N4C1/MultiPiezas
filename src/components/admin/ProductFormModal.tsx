@@ -11,21 +11,24 @@ import type {
   ProductInput,
   TierNumberMap,
 } from '../../types/product';
-import { cleanSpaces, formatBs, parsePriceNumber } from '../../utils/format';
+import { getFocusableElements, lockBodyScroll } from '../../utils/dom';
+import { cleanSpaces, formatBs } from '../../utils/format';
 import { getOptimizedImageUrl, sanitizeImageUrl } from '../../utils/imagekit';
 import { calculateMargin } from '../../utils/pricing';
+import { formatPercent, getMarginBadgeClass } from './adminUtils';
 
-export interface ProductFormModalProps {
+interface ProductFormModalProps {
   open: boolean;
   product: Product | null;
   cost: ProductCost | null;
   existingCategories: string[];
   existingSubcategories: string[];
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: (wasEditing: boolean) => Promise<void>;
 }
 
 type TierFormState = Record<PriceTierKey, string>;
+type TierBadState = Partial<Record<PriceTierKey, boolean>>;
 
 interface FormErrors {
   name?: string;
@@ -50,21 +53,20 @@ function mapTierToForm(map?: TierNumberMap): TierFormState {
   };
 }
 
-function getMarginBadgeClass(percent: number): string {
-  if (percent >= 25) {
-    return 'bg-primary/15 text-primary border border-primary/25';
-  }
-  if (percent >= 10) {
-    return 'bg-amber/15 text-amber border border-amber/25';
-  }
-  return 'bg-destructive/15 text-red-400 border border-destructive/30';
+function parseDecimalInput(raw: string): number | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed || !/^\d+(?:\.\d+)?$/.test(trimmed)) return undefined;
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num < 0 || num > MAX_MONETARY_VALUE) return undefined;
+  const rounded = Math.round(num * 100) / 100;
+  return Object.is(rounded, -0) ? 0 : rounded;
 }
 
-function formatPercent(percent: number): string {
-  return `${percent.toFixed(1).replace('.', ',')}%`;
-}
-
-function parseOptionalTierMap(raw: TierFormState): {
+function parseOptionalTierMap(
+  raw: TierFormState,
+  badInputs: TierBadState,
+  allowZero: boolean
+): {
   values: TierNumberMap;
   errors: Partial<Record<PriceTierKey, string>>;
 } {
@@ -72,32 +74,27 @@ function parseOptionalTierMap(raw: TierFormState): {
   const errors: Partial<Record<PriceTierKey, string>> = {};
 
   for (const tier of PRICE_TIERS) {
+    if (badInputs[tier.key]) {
+      errors[tier.key] = allowZero
+        ? 'Ingresá un monto numérico válido entre 0 y 10.000.000 Bs.'
+        : 'Ingresá un monto numérico válido mayor a 0 Bs.';
+      continue;
+    }
     const trimmed = raw[tier.key].trim();
     if (!trimmed) continue;
-    const parsed = parsePriceNumber(trimmed);
-    if (parsed === undefined || parsed < 0 || parsed > MAX_MONETARY_VALUE) {
-      errors[tier.key] = 'Ingresá un monto entre 0 y 10.000.000 Bs.';
+    const parsed = parseDecimalInput(trimmed);
+    if (parsed === undefined) {
+      errors[tier.key] = allowZero
+        ? 'Ingresá un monto entre 0 y 10.000.000 Bs.'
+        : 'Ingresá un monto entre 0,01 y 10.000.000 Bs.';
+    } else if (!allowZero && parsed <= 0) {
+      errors[tier.key] = 'El precio de venta debe ser mayor a 0 Bs. (dejalo vacío para "Consultar").';
     } else {
       values[tier.key] = parsed;
     }
   }
 
   return { values, errors };
-}
-
-function getFocusableElements(container: HTMLElement): HTMLElement[] {
-  const selector = [
-    'a[href]',
-    'button:not([disabled])',
-    'input:not([disabled])',
-    'select:not([disabled])',
-    'textarea:not([disabled])',
-    '[tabindex]:not([tabindex="-1"])',
-  ].join(',');
-
-  return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
-    (el) => el.offsetParent !== null
-  );
 }
 
 export function ProductFormModal({
@@ -116,6 +113,7 @@ export function ProductFormModal({
   const nameInputRef = useRef<HTMLInputElement>(null);
   const onCloseRef = useRef(onClose);
   const savingRef = useRef(false);
+  const initializedKeyRef = useRef<string | null>(null);
 
   const [name, setName] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -126,6 +124,8 @@ export function ProductFormModal({
   const [active, setActive] = useState(true);
   const [prices, setPrices] = useState<TierFormState>({ genuino: '', japones: '', alternativo: '' });
   const [costs, setCosts] = useState<TierFormState>({ genuino: '', japones: '', alternativo: '' });
+  const [badPriceInputs, setBadPriceInputs] = useState<TierBadState>({});
+  const [badCostInputs, setBadCostInputs] = useState<TierBadState>({});
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
@@ -134,8 +134,16 @@ export function ProductFormModal({
   onCloseRef.current = onClose;
   savingRef.current = saving;
 
+  const initKey = open ? (product?.id ?? '__new__') : null;
+
   useEffect(() => {
-    if (!open) return;
+    if (!open || !initKey) {
+      initializedKeyRef.current = null;
+      return;
+    }
+    if (initializedKeyRef.current === initKey) return;
+    initializedKeyRef.current = initKey;
+
     setName(product?.name ?? '');
     setCodigo(product?.codigo ?? '');
     setCat(product?.cat ?? 'auto');
@@ -145,11 +153,13 @@ export function ProductFormModal({
     setActive(product ? product.active : true);
     setPrices(mapTierToForm(product?.prices));
     setCosts(mapTierToForm(cost?.costs));
+    setBadPriceInputs({});
+    setBadCostInputs({});
     setNotes(cost?.notes ?? '');
     setErrors({});
     setSaving(false);
     setImgLoadError(false);
-  }, [open, product, cost]);
+  }, [open, initKey, product, cost]);
 
   const previewUrl = useMemo(() => {
     const trimmed = img.trim();
@@ -163,9 +173,8 @@ export function ProductFormModal({
 
   useEffect(() => {
     if (!open) return;
-    const prevOverflow = document.body.style.overflow;
+    const unlockScroll = lockBodyScroll();
     const prevActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    document.body.style.overflow = 'hidden';
 
     const focusTimer = window.setTimeout(() => {
       nameInputRef.current?.focus();
@@ -201,7 +210,7 @@ export function ProductFormModal({
     return () => {
       window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
+      unlockScroll();
       prevActive?.focus();
     };
   }, [open]);
@@ -236,8 +245,9 @@ export function ProductFormModal({
 
   const isEditing = product !== null;
 
-  const handlePriceChange = (key: PriceTierKey, value: string) => {
+  const handlePriceChange = (key: PriceTierKey, value: string, badInput: boolean) => {
     setPrices((prev) => ({ ...prev, [key]: value }));
+    setBadPriceInputs((prev) => ({ ...prev, [key]: badInput }));
     setErrors((prev) => ({
       ...prev,
       prices: { ...prev.prices, [key]: undefined },
@@ -245,8 +255,9 @@ export function ProductFormModal({
     }));
   };
 
-  const handleCostChange = (key: PriceTierKey, value: string) => {
+  const handleCostChange = (key: PriceTierKey, value: string, badInput: boolean) => {
     setCosts((prev) => ({ ...prev, [key]: value }));
+    setBadCostInputs((prev) => ({ ...prev, [key]: badInput }));
     setErrors((prev) => ({
       ...prev,
       costs: { ...prev.costs, [key]: undefined },
@@ -313,12 +324,12 @@ export function ProductFormModal({
       nextErrors.notes = 'Las notas privadas no pueden superar los 1000 caracteres.';
     }
 
-    const parsedPrices = parseOptionalTierMap(prices);
+    const parsedPrices = parseOptionalTierMap(prices, badPriceInputs, false);
     if (Object.keys(parsedPrices.errors).length > 0) {
       nextErrors.prices = parsedPrices.errors;
     }
 
-    const parsedCosts = parseOptionalTierMap(costs);
+    const parsedCosts = parseOptionalTierMap(costs, badCostInputs, true);
     if (Object.keys(parsedCosts.errors).length > 0) {
       nextErrors.costs = parsedCosts.errors;
     }
@@ -365,8 +376,8 @@ export function ProductFormModal({
     setErrors({});
     try {
       await saveProductWithCost(product?.id ?? null, result.productInput, result.costInput, Boolean(cost));
-      await onSaved();
       onClose();
+      await onSaved(isEditing);
     } catch (err: unknown) {
       setErrors({
         submit: toUserErrorMessage(err, 'No pudimos guardar el repuesto. Intentá nuevamente.'),
@@ -695,13 +706,13 @@ export function ProductFormModal({
                       <input
                         id={`mp-price-${tier.key}`}
                         type="number"
-                        min="0"
+                        min="0.01"
                         max={MAX_MONETARY_VALUE}
                         step="0.01"
                         inputMode="decimal"
                         value={prices[tier.key]}
-                        onChange={(e) => handlePriceChange(tier.key, e.target.value)}
-                        placeholder="0"
+                        onChange={(e) => handlePriceChange(tier.key, e.target.value, e.target.validity.badInput)}
+                        placeholder="Consultar"
                         className={`w-full rounded-xl border bg-bg py-2.5 pl-3.5 pr-10 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                           errors.prices?.[tier.key]
                             ? 'border-destructive focus:ring-destructive/40'
@@ -738,8 +749,9 @@ export function ProductFormModal({
 
               <div className="space-y-3">
                 {PRICE_TIERS.map((tier) => {
-                  const saleVal = prices[tier.key].trim() ? parsePriceNumber(prices[tier.key]) : undefined;
-                  const costVal = costs[tier.key].trim() ? parsePriceNumber(costs[tier.key]) : undefined;
+                  const rawSale = prices[tier.key].trim() ? parseDecimalInput(prices[tier.key]) : undefined;
+                  const saleVal = rawSale !== undefined && rawSale > 0 ? rawSale : undefined;
+                  const costVal = costs[tier.key].trim() ? parseDecimalInput(costs[tier.key]) : undefined;
                   const margin = calculateMargin(saleVal, costVal);
 
                   return (
@@ -770,7 +782,7 @@ export function ProductFormModal({
                             step="0.01"
                             inputMode="decimal"
                             value={costs[tier.key]}
-                            onChange={(e) => handleCostChange(tier.key, e.target.value)}
+                            onChange={(e) => handleCostChange(tier.key, e.target.value, e.target.validity.badInput)}
                             placeholder="Costo de compra"
                             className={`w-full rounded-lg border bg-surface py-2 pl-3 pr-10 text-base text-text placeholder:text-text-dim transition focus:outline-none focus:ring-2 sm:text-sm ${
                               errors.costs?.[tier.key]

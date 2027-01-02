@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -9,9 +10,10 @@ import {
 import { ADMIN_EMAIL } from '../config/constants';
 import { auth, isFirebaseConfigured } from '../lib/firebase';
 
-export interface AuthContextValue {
+interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  signingIn: boolean;
   isAdmin: boolean;
   authError: string | null;
   needsStandaloneTab: boolean;
@@ -31,8 +33,10 @@ function getStandaloneUrl(): string {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const location = useLocation();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
+  const [signingIn, setSigningIn] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [needsStandaloneTab, setNeedsStandaloneTab] = useState<boolean>(() => {
     try {
@@ -41,8 +45,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return true;
     }
   });
+  const signingInRef = useRef(false);
 
-  const standaloneUrl = useMemo(() => getStandaloneUrl(), []);
+  const standaloneUrl = useMemo(() => {
+    void location.pathname;
+    void location.search;
+    void location.hash;
+    return getStandaloneUrl();
+  }, [location.pathname, location.search, location.hash]);
 
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
@@ -67,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const signInWithGoogle = useCallback(async () => {
+    if (signingInRef.current) return;
     if (!isFirebaseConfigured || !auth) {
       setAuthError('El inicio de sesión no está configurado todavía.');
       return;
@@ -80,10 +91,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    signingInRef.current = true;
+    setSigningIn(true);
     setAuthError(null);
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
       setNeedsStandaloneTab(false);
+      setAuthError(null);
     } catch (err: unknown) {
       const code =
         typeof err === 'object' && err !== null && 'code' in err
@@ -104,19 +118,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setAuthError('No pudimos iniciar sesión con Google. Intentá nuevamente.');
       }
+    } finally {
+      signingInRef.current = false;
+      setSigningIn(false);
     }
   }, []);
 
   const signOutUser = useCallback(async () => {
     if (!auth) return;
     setAuthError(null);
-    await signOut(auth);
+    try {
+      await signOut(auth);
+    } catch {
+      setAuthError('No pudimos cerrar sesión. Intentá nuevamente.');
+    }
   }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       loading,
+      signingIn,
       isAdmin,
       authError,
       needsStandaloneTab,
@@ -124,7 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithGoogle,
       signOutUser,
     }),
-    [user, loading, isAdmin, authError, needsStandaloneTab, standaloneUrl, signInWithGoogle, signOutUser]
+    [user, loading, signingIn, isAdmin, authError, needsStandaloneTab, standaloneUrl, signInWithGoogle, signOutUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

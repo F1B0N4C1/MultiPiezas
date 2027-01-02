@@ -5,8 +5,14 @@
  width="1254.000000pt" height="1254.000000pt" viewBox="0 0 1254.000000 1254.000000"
  preserveAspectRatio="xMidYMid meet">
 
-<g transform="translate(0.000000,1254.000000) scale(0.100000,-0.100000)"
-fill="#000000" stroke="none">
+<style>
+  g.brand-dark { fill: #000000; }
+  @media (prefers-color-scheme: dark) {
+    g.brand-dark { fill: #e8e6e3; }
+  }
+</style>
+<g class="brand-dark" transform="translate(0.000000,1254.000000) scale(0.100000,-0.100000)"
+stroke="none">
 <path d="M1520 6800 l0 -3590 755 0 755 0 2 2096 3 2097 85 -59 c104 -70 805
 -570 1060 -754 350 -253 1325 -947 1382 -984 l27 -17 10 38 c6 21 18 65 26 98
 22 80 53 131 114 188 88 82 175 107 378 107 l123 0 0 473 0 472 -283 205
